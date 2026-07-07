@@ -1,0 +1,17 @@
+node_modules/
+.next/
+.env
+.env.local
+.DS_Store
+dist/
+
+# private plan, not for the repo
+docs/
+
+# local Claude tooling (keep only launch.json)
+.claude/skills/
+.claude/settings.local.json
+
+# auto-generated / local
+next-env.d.ts
+CLAUDE.md

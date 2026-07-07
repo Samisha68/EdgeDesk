@@ -1,0 +1,75 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #0a0e14;
+  --panel: #0f1520;
+  --panel-2: #131b28;
+  --border: #1c2534;
+  --text: #c9d4e3;
+  --muted: #6b7a8f;
+  --up: #3ddc84;
+  --down: #ff5c5c;
+  --warn: #ffb020;
+  --accent: #5b8cff;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100%;
+}
+
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* subtle scanline/terminal texture on panels */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+}
+
+@keyframes livepulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.live-dot {
+  width: 7px; height: 7px; border-radius: 999px; background: var(--down);
+  animation: livepulse 1.4s ease-in-out infinite;
+}
+
+@keyframes flashbg {
+  0% { background: rgba(91,140,255,0.18); }
+  100% { background: transparent; }
+}
+.flash { animation: flashbg 1.6s ease-out; }
+
+/* Wallet adapter button, themed to the terminal */
+.wallet-adapter-button {
+  background: var(--panel-2) !important;
+  border: 1px solid var(--border) !important;
+  height: 34px !important;
+  font-size: 13px !important;
+  border-radius: 6px !important;
+  font-family: ui-monospace, monospace !important;
+}
+.wallet-adapter-button:hover { background: #1a2434 !important; }
