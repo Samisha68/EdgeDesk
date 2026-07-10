@@ -163,3 +163,29 @@ export async function verifyStat(params: VerifyParams): Promise<VerifyResult> {
   result.proven = rd?.data?.[0] ? Buffer.from(rd.data[0], "base64")[0] === 1 : null;
   return result;
 }
+
+const FINISHED_RE = /finish|ended|full.?time|\bft\b|after.?extra|after.?pen|complete|result|\bwon\b|awarded/i;
+const VOID_RE = /cancel|abandon|postpon|\bvoid\b|suspend|walkover/i;
+
+/** Find the latest score-update sequence for a fixture, and read its game state. */
+export async function resolveLatest(
+  fixtureId: number,
+): Promise<{ seq: number | null; gameState: string | null; finished: boolean; voided: boolean }> {
+  const { jwt, apiToken } = auth();
+  const res = await fetch(`${TXLINE}/api/scores/snapshot/${fixtureId}`, {
+    headers: { Authorization: `Bearer ${jwt}`, "X-Api-Token": apiToken },
+  });
+  if (!res.ok) return { seq: null, gameState: null, finished: false, voided: false };
+  const rows = await res.json();
+  if (!Array.isArray(rows) || rows.length === 0) return { seq: null, gameState: null, finished: false, voided: false };
+
+  const sorted = rows.filter((r: any) => typeof r.Seq === "number").sort((a: any, b: any) => b.Seq - a.Seq);
+  const top = sorted[0];
+  const gameState: string | null = top?.GameState ?? null;
+  return {
+    seq: top ? top.Seq : null,
+    gameState,
+    finished: gameState ? FINISHED_RE.test(gameState) : false,
+    voided: gameState ? VOID_RE.test(gameState) : false,
+  };
+}
