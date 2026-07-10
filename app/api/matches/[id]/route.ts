@@ -41,6 +41,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
         homeCode: code(m.home_team), awayCode: code(m.away_team),
         competition: m.competition, status: m.status, minute: m.minute ?? 0,
         homeScore: m.home_score ?? 0, awayScore: m.away_score ?? 0, live: m.status === "live",
+        participant1IsHome: m.participant1_is_home,
       },
       odds: odds.map((o) => ({ t: Number(o.t), minute: o.minute ?? 0, pHome: Number(o.p_home), pDraw: Number(o.p_draw), pAway: Number(o.p_away) })),
       events: events.map((e) => ({ id: String(e.id), matchId: id, minute: e.minute, type: e.type, team: e.team, detail: e.detail })),

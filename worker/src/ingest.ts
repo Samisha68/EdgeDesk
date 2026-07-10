@@ -21,10 +21,10 @@ export async function ingestOnce() {
     const status = latest?.inRunning ? "live" : "scheduled";
 
     await q(
-      `insert into matches (id, home_team, away_team, competition, kickoff, status, minute, home_score, away_score, updated_at)
-       values ($1,$2,$3,$4,to_timestamp($5/1000.0),$6,0,0,0,now())
-       on conflict (id) do update set status=excluded.status, updated_at=now()`,
-      [id, f.home, f.away, f.competition, f.startTime, status],
+      `insert into matches (id, home_team, away_team, competition, kickoff, status, minute, home_score, away_score, participant1_is_home, updated_at)
+       values ($1,$2,$3,$4,to_timestamp($5/1000.0),$6,0,0,0,$7,now())
+       on conflict (id) do update set status=excluded.status, participant1_is_home=excluded.participant1_is_home, updated_at=now()`,
+      [id, f.home, f.away, f.competition, f.startTime, status, f.participant1IsHome],
     );
     matches++;
 

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { OddsChart } from "@/components/OddsChart";
 import { SettleChip } from "@/components/StatusChip";
+import { MakeCall } from "@/components/MakeCall";
 import { clockLabel } from "@/lib/format";
 import type { OddsPoint, MatchEvent } from "@/lib/types";
 
@@ -25,18 +26,18 @@ export default function MatchDetail() {
   const [d, setD] = useState<Detail | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const r = await fetch(`/api/matches/${id}`, { cache: "no-store" });
-        setD(await r.json());
-      } catch {
-        setD({ match: null, odds: [], events: [], calls: [] });
-      } finally {
-        setLoading(false);
-      }
-    })();
+  const load = useCallback(async () => {
+    try {
+      const r = await fetch(`/api/matches/${id}`, { cache: "no-store" });
+      setD(await r.json());
+    } catch {
+      setD({ match: null, odds: [], events: [], calls: [] });
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
+
+  useEffect(() => { load(); }, [load]);
 
   const back = (
     <Link href="/terminal" className="mono text-[12px] text-[var(--muted)] hover:text-[var(--text)]">
@@ -106,6 +107,9 @@ export default function MatchDetail() {
         </section>
 
         <aside>
+          <div className="mb-3">
+            <MakeCall matchId={m.id} home={m.home} away={m.away} onMade={load} />
+          </div>
           <div className="mono mb-2 text-[11px] text-[var(--muted)]">CALLS ON THIS MATCH</div>
           <div className="space-y-2">
             {d.calls.length === 0 ? (
