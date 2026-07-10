@@ -16,7 +16,7 @@ export function OddsChart({
   if (points.length < 2) {
     return (
       <div className="panel flex items-center justify-center text-[var(--muted)]" style={{ height }}>
-        no odds data
+        Odds will chart here as the match updates.
       </div>
     );
   }

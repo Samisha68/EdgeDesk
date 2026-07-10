@@ -15,3 +15,6 @@ docs/
 # auto-generated / local
 next-env.d.ts
 CLAUDE.md
+
+worker/.secrets/
+worker/node_modules/

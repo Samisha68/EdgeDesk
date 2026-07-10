@@ -1,8 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Fraunces } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { WalletButton } from "@/components/WalletButton";
+
+// Editorial serif for display headings (benji-derived), with system-serif fallback.
+const display = Fraunces({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "900"],
+  style: ["normal", "italic"],
+  variable: "--font-display",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "EdgeDesk — verifiable football trading terminal",
@@ -19,6 +29,8 @@ function TopBar() {
         </Link>
         <nav className="hidden gap-4 text-[13px] text-[var(--muted)] sm:flex">
           <Link href="/terminal" className="hover:text-[var(--text)]">Terminal</Link>
+          <Link href="/agent" className="hover:text-[var(--text)]">Agent</Link>
+          <Link href="/proof" className="hover:text-[var(--text)]">Proof</Link>
           <Link href="/leaderboard" className="hover:text-[var(--text)]">Leaderboard</Link>
         </nav>
       </div>
@@ -39,7 +51,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" className={display.variable}>
       <body>
         <Providers>
           <TopBar />

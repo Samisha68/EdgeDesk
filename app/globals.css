@@ -2,74 +2,87 @@
 @tailwind components;
 @tailwind utilities;
 
+/* EdgeDesk design system — benji-editorial, football, dark-first. See DESIGN.md */
 :root {
-  --bg: #0a0e14;
-  --panel: #0f1520;
-  --panel-2: #131b28;
-  --border: #1c2534;
-  --text: #c9d4e3;
-  --muted: #6b7a8f;
-  --up: #3ddc84;
-  --down: #ff5c5c;
-  --warn: #ffb020;
-  --accent: #5b8cff;
+  --bg: #0a0d0c;        /* near-black, faint pitch-green undertone */
+  --panel: #0f1512;
+  --panel-2: #141b17;
+  --border: #202a24;
+  --line: #1b241f;
+  --text: #e8ece9;      /* soft near-white, not pure */
+  --muted: #8a948d;
+  --pitch: #3ecf8e;     /* signature: brand · positive · live · proven */
+  --up: #3ecf8e;
+  --down: #ff6b5e;
+  --warn: #f2b134;
+  --accent: #3ecf8e;
+
+  --font-serif: var(--font-display), "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, ui-serif, serif;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
 }
 
-html, body {
-  background: var(--bg);
-  color: var(--text);
-  min-height: 100%;
-}
-
+html, body { background: var(--bg); color: var(--text); min-height: 100%; }
 body {
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-.mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-variant-numeric: tabular-nums;
+/* Editorial serif display for headings */
+h1, h2, h3, .display {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+  color: var(--text);
 }
+h1 { font-size: clamp(2rem, 4vw, 3.1rem); font-weight: 600; }
+h2 { font-size: 1.35rem; }
+h3 { font-size: 1.1rem; }
 
-/* subtle scanline/terminal texture on panels */
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.serif { font-family: var(--font-serif); }
+
+a { color: inherit; }
+
+/* Surfaces — quiet, hairline, roomy */
 .panel {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 10px;
 }
+
+/* Editorial rule */
+hr, .rule { border: 0; border-top: 1px solid var(--line); margin: 0; }
 
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   font-size: 11px;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
   border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: var(--font-mono);
 }
 
-@keyframes livepulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
-}
-.live-dot {
-  width: 7px; height: 7px; border-radius: 999px; background: var(--down);
-  animation: livepulse 1.4s ease-in-out infinite;
-}
+@keyframes livepulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+.live-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--pitch); animation: livepulse 1.6s ease-in-out infinite; }
 
-@keyframes flashbg {
-  0% { background: rgba(91,140,255,0.18); }
-  100% { background: transparent; }
-}
-.flash { animation: flashbg 1.6s ease-out; }
+@keyframes flashbg { 0% { background: rgba(62, 207, 142, 0.14); } 100% { background: transparent; } }
+.flash { animation: flashbg 1.8s ease-out; }
 
-/* Wallet adapter button, themed to the terminal */
+/* Wallet adapter button, themed */
 .wallet-adapter-button {
   background: var(--panel-2) !important;
   border: 1px solid var(--border) !important;
   height: 34px !important;
   font-size: 13px !important;
-  border-radius: 6px !important;
-  font-family: ui-monospace, monospace !important;
+  border-radius: 8px !important;
+  font-family: var(--font-mono) !important;
+  color: var(--text) !important;
 }
-.wallet-adapter-button:hover { background: #1a2434 !important; }
+.wallet-adapter-button:hover { background: #1a231d !important; border-color: var(--pitch) !important; }
