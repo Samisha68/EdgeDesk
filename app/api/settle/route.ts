@@ -14,6 +14,8 @@ async function settleAll() {
   let hits = 0, misses = 0, stillPending = 0;
 
   for (const p of pending) {
+    // Engine calls have no settling sequence until the match produces the stat.
+    if (p.seq === null || p.seq === undefined) { stillPending++; continue; }
     try {
       const r = await verifyStat({
         fixtureId: Number(p.fixture_id),

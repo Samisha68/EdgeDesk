@@ -4,6 +4,7 @@
 //   --replay <file> : re-stream a recorded match (demo safety net)
 
 import { ingestOnce } from "./ingest.js";
+import { generateCalls } from "./engine.js";
 import { loadFixture, streamFixture } from "./replay.js";
 
 const args = process.argv.slice(2);
@@ -16,7 +17,8 @@ async function ingestLoop() {
   const tick = async () => {
     try {
       const r = await ingestOnce();
-      console.log(`[ingest] fixtures=${r.fixtures} matches=${r.matches} new-odds=${r.oddsPts}`);
+      const g = await generateCalls();
+      console.log(`[ingest] fixtures=${r.fixtures} matches=${r.matches} new-odds=${r.oddsPts} | [engine] new-calls=${g.made}`);
     } catch (e) {
       console.error("[ingest] error:", (e as Error).message);
     }
