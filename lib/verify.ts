@@ -83,13 +83,12 @@ export async function verifyStat(params: VerifyParams): Promise<VerifyResult> {
   };
   const provider = new anchor.AnchorProvider(conn, wallet as anchor.Wallet, { commitment: "confirmed" });
 
-  // Sim fee-payer must be an existing account. Use our funded devnet pubkey
-  // (no SOL is spent in a simulation). Falls back to the dummy if unavailable.
-  let payer = dummy.publicKey;
-  const kpPath = resolve(process.cwd(), "worker/.secrets/devnet-keypair.json");
-  if (existsSync(kpPath)) {
-    payer = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(kpPath, "utf8")))).publicKey;
-  }
+  // Sim fee-payer only needs to be an EXISTING account (no SOL is spent in a
+  // simulation), so use a known-funded devnet PUBLIC key. Never load a secret
+  // key into the web process. Override with SOLANA_SIM_PAYER if it ever drains.
+  const payer = new PublicKey(
+    process.env.SOLANA_SIM_PAYER || "81psxTvTZfrwHLSkoXH1da2P9VXceUwE7ELiWCMtYJYK",
+  );
   const idl = await anchor.Program.fetchIdl(PROGRAM, provider);
   if (!idl) throw new Error("no on-chain IDL");
   const program = new anchor.Program(idl as anchor.Idl, provider);

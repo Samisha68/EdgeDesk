@@ -18,3 +18,5 @@ CLAUDE.md
 
 worker/.secrets/
 worker/node_modules/
+
+.agents/

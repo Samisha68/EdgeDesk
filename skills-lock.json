@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "skills": {
+    "qedgen": {
+      "source": "qedgen/solana-skills",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "75b46b28920163497c94d7b31317162f25615190626dd07ebc1ded5abeb11e88"
+    }
+  }
+}

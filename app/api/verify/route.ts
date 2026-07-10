@@ -13,8 +13,11 @@ export async function GET(req: NextRequest) {
   const threshold = p.get("threshold") ? Number(p.get("threshold")) : 0;
   const comparison = (p.get("comparison") as Comparison) || "greaterThan";
 
-  if (!fixtureId || Number.isNaN(seq) || !statKey) {
-    return NextResponse.json({ error: "fixtureId, seq, statKey required" }, { status: 400 });
+  if (!Number.isFinite(fixtureId) || !Number.isFinite(seq) || !Number.isFinite(statKey) || !Number.isFinite(threshold)) {
+    return NextResponse.json({ error: "fixtureId, seq, statKey, threshold must be numbers" }, { status: 400 });
+  }
+  if (!["greaterThan", "lessThan", "equalTo"].includes(comparison)) {
+    return NextResponse.json({ error: "comparison must be greaterThan | lessThan | equalTo" }, { status: 400 });
   }
   try {
     const result = await verifyStat({ fixtureId, seq, statKey, threshold, comparison });
