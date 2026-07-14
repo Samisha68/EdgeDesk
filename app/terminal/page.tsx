@@ -2,14 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { MatchTile } from "@/components/MatchTile";
-import { SignalCard } from "@/components/SignalCard";
-import { MATCHES, ODDS, SIGNALS, signalsForMatch } from "@/lib/mock";
 import type { Match, OddsPoint } from "@/lib/types";
 
 type LiveMatch = Match & { odds: OddsPoint[] };
 
 export default function Terminal() {
-  const [live, setLive] = useState<LiveMatch[] | null>(null);
+  const [live, setLive] = useState<LiveMatch[]>([]);
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -17,11 +17,17 @@ export default function Terminal() {
       try {
         const r = await fetch("/api/matches/live", { cache: "no-store" });
         const j = await r.json();
-        if (active && Array.isArray(j.matches) && j.matches.length > 0) {
+        if (!r.ok || !Array.isArray(j.matches) || j.error) throw new Error(j.error || "Live feed unavailable");
+        if (active) {
           setLive(j.matches as LiveMatch[]);
+          setState("ready");
+          setError(null);
         }
-      } catch {
-        /* keep mock fallback */
+      } catch (e) {
+        if (active) {
+          setState("error");
+          setError(e instanceof Error ? e.message : "Live feed unavailable");
+        }
       }
     };
     load();
@@ -32,25 +38,19 @@ export default function Terminal() {
     };
   }, []);
 
-  const isLive = live !== null;
-  const feed = [...SIGNALS].sort((a, b) => b.minute - a.minute);
-  const matches: LiveMatch[] = isLive
-    ? live!
-    : MATCHES.map((m) => ({ ...m, odds: ODDS[m.id] ?? [] }));
-
   return (
     <div className="px-4 py-4">
       <div className="mb-1 flex items-center justify-between">
         <h2>Live desk</h2>
-        {isLive ? (
+        {state === "ready" ? (
           <span className="pill" style={{ color: "var(--pitch)", borderColor: "var(--pitch)" }}>
-            <span className="live-dot" /> live · World Cup
+            TxLINE · World Cup
           </span>
-        ) : (
+        ) : state === "error" ? (
           <span className="pill" style={{ color: "var(--warn)", borderColor: "var(--warn)" }}>
-            demo data
+            feed unavailable
           </span>
-        )}
+        ) : <span className="pill">loading feed</span>}
       </div>
       <p className="mb-4 max-w-2xl text-[14px] leading-relaxed text-[var(--muted)]">
         Every World Cup match and its live odds. The percentages are each side&apos;s chance of
@@ -59,29 +59,24 @@ export default function Terminal() {
 
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {matches.map((m) => {
-            const sigs = isLive ? [] : signalsForMatch(m.id);
-            return (
+          {live.map((m) => (
               <MatchTile
                 key={m.id}
                 match={m}
                 odds={m.odds}
-                signalCount={sigs.length}
-                hasHot={!isLive && sigs.some((s) => s.severity === "high" && s.minute >= m.minute - 6)}
+                signalCount={0}
+                hasHot={false}
               />
-            );
-          })}
+          ))}
+          {state === "ready" && live.length === 0 ? <div className="panel p-4 text-sm text-[var(--muted)]">No World Cup fixtures are available in TxLINE right now.</div> : null}
+          {state === "error" ? <div className="panel p-4"><div className="text-sm font-semibold">Live feed unavailable</div><p className="mt-1 text-[13px] text-[var(--muted)]">{error}</p></div> : null}
         </section>
 
         <aside className="space-y-2">
           <div className="mono text-[11px] text-[var(--muted)]">SIGNALS</div>
           <p className="mb-1 text-[12px] leading-snug text-[var(--muted)]">
-            Moments a match moves — a jump after a goal, a late stall. These are examples; the live
-            engine is next.
+            No verified agent signals for these matches yet.
           </p>
-          {feed.map((s) => (
-            <SignalCard key={s.id} signal={s} />
-          ))}
         </aside>
       </div>
     </div>

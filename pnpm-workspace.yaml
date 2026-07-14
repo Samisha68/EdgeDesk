@@ -1,9 +1,10 @@
 packages:
+  - "."
   - "worker"
-strictDepBuilds: false
-onlyBuiltDependencies: []
+
 allowBuilds:
-  bigint-buffer: set this to true or false
-  bufferutil: set this to true or false
-  esbuild: set this to true or false
   utf-8-validate: set this to true or false
+
+overrides:
+  "@solana/web3.js": "1.95.3"
+  "rpc-websockets": "9.3.0"

@@ -4,6 +4,9 @@ node_modules/
 .env.local
 .DS_Store
 dist/
+target/
+.pnpm-store/
+*.tsbuildinfo
 
 # private plan, not for the repo
 docs/
@@ -20,3 +23,9 @@ worker/.secrets/
 worker/node_modules/
 
 .agents/
+.gstack/
+.vercel
+.env*
+
+# unrelated brand assets (evoracharge)
+logos/

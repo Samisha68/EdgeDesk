@@ -4,14 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { OddsChart } from "@/components/OddsChart";
-import { SettleChip } from "@/components/StatusChip";
-import { MakeCall } from "@/components/MakeCall";
+import { ChallengeComposer } from "@/components/ChallengeComposer";
 import { clockLabel } from "@/lib/format";
 import type { OddsPoint, MatchEvent } from "@/lib/types";
 
 interface Match {
   id: string; home: string; away: string; homeCode: string; awayCode: string;
   competition: string; status: string; minute: number; homeScore: number; awayScore: number; live: boolean;
+  participant1IsHome: boolean;
 }
 interface Call {
   id: string; makerLabel: string; claim: string;
@@ -19,7 +19,6 @@ interface Call {
 }
 interface Detail { match: Match | null; odds: OddsPoint[]; events: MatchEvent[]; calls: Call[]; }
 
-const acctUrl = (pda: string) => `https://explorer.solana.com/address/${pda}?cluster=devnet`;
 
 export default function MatchDetail() {
   const { id } = useParams<{ id: string }>();
@@ -108,31 +107,9 @@ export default function MatchDetail() {
 
         <aside>
           <div className="mb-3">
-            <MakeCall matchId={m.id} home={m.home} away={m.away} onMade={load} />
+            <ChallengeComposer fixtureId={Number(m.id)} home={m.home} away={m.away} participant1IsHome={m.participant1IsHome} />
           </div>
-          <div className="mono mb-2 text-[11px] text-[var(--muted)]">CALLS ON THIS MATCH</div>
-          <div className="space-y-2">
-            {d.calls.length === 0 ? (
-              <div className="panel p-3 text-[13px] text-[var(--muted)]">No calls on this match yet.</div>
-            ) : (
-              d.calls.map((c) => (
-                <div key={c.id} className="panel p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="text-[13px]">{c.claim}</span>
-                    <SettleChip state={c.settleState} />
-                  </div>
-                  <div className="mono mt-1 flex items-center gap-2 text-[11px] text-[var(--muted)]">
-                    {c.makerLabel}
-                    {c.proofPda ? (
-                      <a href={acctUrl(c.proofPda)} target="_blank" rel="noreferrer" className="text-[var(--pitch)] underline decoration-dotted">
-                        verified on Solana ↗
-                      </a>
-                    ) : null}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
+          <p className="text-[12px] leading-relaxed text-[var(--muted)]">Your choice and confidence are committed by wallet signature. Share the resulting link with exactly one friend.</p>
         </aside>
       </div>
     </div>

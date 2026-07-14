@@ -17,7 +17,7 @@ const display = Fraunces({
 export const metadata: Metadata = {
   title: "EdgeDesk — verifiable football trading terminal",
   description:
-    "Live football signals, timestamped and settled on Solana. Every call is independently verifiable.",
+    "Challenge friends with hidden World Cup predictions, settled by TxLINE proof on Solana.",
 };
 
 function TopBar() {

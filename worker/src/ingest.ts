@@ -16,6 +16,8 @@ export async function ingestOnce() {
 
   for (const f of fixtures) {
     const id = String(f.fixtureId);
+    const home = f.participant1IsHome ? f.home : f.away;
+    const away = f.participant1IsHome ? f.away : f.home;
     const odds = await client.oddsFor(f.fixtureId);
     const latest = odds.slice().sort((a, b) => b.ts - a.ts)[0];
     const status = latest?.inRunning ? "live" : "scheduled";
@@ -23,8 +25,10 @@ export async function ingestOnce() {
     await q(
       `insert into matches (id, home_team, away_team, competition, kickoff, status, minute, home_score, away_score, participant1_is_home, updated_at)
        values ($1,$2,$3,$4,to_timestamp($5/1000.0),$6,0,0,0,$7,now())
-       on conflict (id) do update set status=excluded.status, participant1_is_home=excluded.participant1_is_home, updated_at=now()`,
-      [id, f.home, f.away, f.competition, f.startTime, status, f.participant1IsHome],
+       on conflict (id) do update set home_team=excluded.home_team, away_team=excluded.away_team,
+         competition=excluded.competition, kickoff=excluded.kickoff, status=excluded.status,
+         participant1_is_home=excluded.participant1_is_home, updated_at=now()`,
+      [id, home, away, f.competition, f.startTime, status, f.participant1IsHome],
     );
     matches++;
 

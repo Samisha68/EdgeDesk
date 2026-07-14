@@ -6,13 +6,17 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
+    "settle:once": "tsx src/index.ts --once",
     "replay": "tsx src/index.ts --replay fixtures/replay-match-01.json",
-    "spike": "tsx src/txodds/spike.ts"
+    "spike": "tsx src/txodds/spike.ts",
+    "spike:cpi": "tsx src/txodds/cpi-spike.ts",
+    "bootstrap:program": "tsx src/bootstrap-program.ts",
+    "acceptance:devnet": "tsx src/devnet-acceptance.ts"
   },
   "dependencies": {
-    "@coral-xyz/anchor": "^0.30.1",
+    "@coral-xyz/anchor": "0.31.1",
     "@solana/spl-token": "^0.4.9",
-    "@solana/web3.js": "^1.95.3",
+    "@solana/web3.js": "1.95.3",
     "@supabase/supabase-js": "^2.45.4",
     "axios": "^1.7.7",
     "bs58": "^6.0.0",

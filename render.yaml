@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: edgedesk-worker
+    runtime: docker
+    dockerfilePath: ./Dockerfile.worker
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SOLANA_RPC
+        value: https://api.devnet.solana.com
+      - key: SOLANA_SETTLER_SECRET
+        sync: false
+      - key: TXODDS_BASE_URL
+        value: https://txline-dev.txodds.com/api
+      - key: TXODDS_JWT
+        sync: false
+      - key: TXODDS_API_TOKEN
+        sync: false
+      - key: INGEST_INTERVAL_S
+        value: "30"

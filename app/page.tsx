@@ -15,21 +15,19 @@ export default function Landing() {
     <div className="mx-auto max-w-5xl px-4 py-16">
       <div className="pill mb-6">Superteam × TxODDS World Cup Hackathon</div>
 
-      <h1 className="max-w-3xl">The World Cup desk where calls are proven, not claimed.</h1>
+      <h1 className="max-w-3xl">Challenge a friend. Build a record nobody can rewrite.</h1>
 
       <p className="mt-6 max-w-2xl text-lg leading-relaxed text-[var(--muted)]">
-        Watch live odds on every World Cup match. Call what happens next — a goal, a card,
-        the final result.{" "}
+        Pick a World Cup match, invite a friend, and both make a hidden prediction.{" "}
         <span className="text-[var(--text)]">
-          When the match ends, the Solana blockchain proves the real outcome and settles your call.
+          Solana locks both calls before kickoff, then TxLINE proves the real outcome.
         </span>{" "}
-        So a track record here can&apos;t be faked, deleted, or exaggerated. It&apos;s the honest
-        scoreboard for football predictions.
+        Wins and misses stay in a permanent reputation record.
       </p>
 
       <div className="mt-8 flex flex-wrap gap-3">
         <Link href="/terminal" className="rounded-md bg-[var(--pitch)] px-5 py-2.5 text-sm font-semibold text-black hover:opacity-90">
-          Open the desk →
+          Find a match →
         </Link>
         <Link href="/proof" className="panel px-5 py-2.5 text-sm font-semibold hover:border-[var(--pitch)]">
           See how proof works
@@ -37,9 +35,9 @@ export default function Landing() {
       </div>
 
       <div className="mt-16 grid gap-4 sm:grid-cols-3">
-        <Step n={1} title="Watch" body="Live odds on every World Cup match, updating as the game moves. See the moment the market reacts to a goal or a card." />
-        <Step n={2} title="Call" body="You — or our engine — call what will happen: 'Morocco scores first half', 'the match ends level'. Every call is written down the moment it's made." />
-        <Step n={3} title="Prove" body="When the match finishes, Solana checks the real result and settles the call: won or lost. Not our word — the blockchain's. Anyone can re-check it." />
+        <Step n={1} title="Challenge" body="Choose a live match and invite one friend by wallet address." />
+        <Step n={2} title="Commit" body="Both predictions stay hidden until both wallets have committed on Solana." />
+        <Step n={3} title="Prove" body="TxLINE proves the result, and confidence moves your permanent reputation up or down." />
       </div>
 
       <p className="mt-12 max-w-2xl text-[14px] leading-relaxed text-[var(--muted)]">

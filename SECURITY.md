@@ -1,13 +1,12 @@
 # EdgeDesk — Security Review
 
-**Scope.** EdgeDesk does **not** deploy its own Solana program — it calls TxLINE's
-already-deployed program (`6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J`) read-only
-via `validateStat` (transaction *simulation*, no funds move, no user signs value). So
-this review targets our **client integration**: transaction construction, proof
-handling, secret management, API surface, and the database layer.
+**Scope.** EdgeDesk deploys an Anchor prediction registry at
+`2GbTP6bVAPVZt7EUu5doNtZhBjcdNJEzWBRtzoujwezR`. Wallets sign immutable prediction
+commitments; settlement invokes TxLINE's deployed program
+(`6pW64gN1s2uqjHkn1unFeEjAwJkPGHoppGvS715wyP2J`) through CPI. No funds or tokens move.
 
-> Note: `qedgen/solana-skills` (formal verification of Rust/Anchor *programs*) does not
-> apply here — there is no Rust program of ours to verify.
+The Rust program now requires a dedicated account-constraint and property-testing audit
+before any mainnet use. Current deployment is hackathon devnet only.
 
 ## Verified good
 - **SQL is fully parameterized** — every query uses `$1,$2…` placeholders; no string
@@ -16,7 +15,15 @@ handling, secret management, API surface, and the database layer.
   RPC URL. TxLINE tokens, the DB password, and the devnet keypair live in
   `.env.local` / `worker/.secrets/`, both gitignored, read server-side only.
 - **No `eval` / `child_process` / dynamic code execution.**
-- **Read-only on-chain** — settlement is a `.view()`-style simulation; no value moves.
+- **No value movement** — challenge transactions create program accounts and update
+  reputation only; there is no token transfer, escrow, or custody.
+- **Wallet-authenticated commitments** — callers can no longer submit a wallet address
+  string through an unsigned HTTP endpoint.
+- **Fixed CPI target** — settlement rejects any program other than the TxLINE program ID
+  and checks that return data came from that program.
+- **Proof bound to the prediction** — settlement parses TxLINE `validate_stat` data and
+  requires the committed fixture, participant score key, full-match period, `> 0`
+  predicate, and timestamp-derived daily-root PDA before CPI.
 
 ## Fixed in this review
 | Sev | Issue | Fix |
@@ -30,6 +37,8 @@ handling, secret management, API surface, and the database layer.
 | Med | Postgres connections use `ssl: { rejectUnauthorized: false }` (`lib/db.ts`, `worker/src/db.ts`) — accepts any cert, MITM-able | Pin Supabase's CA certificate instead of disabling verification |
 | Med | `/api/settle` and `/api/verify` are unauthenticated and run expensive on-chain sims — abuse → RPC/API cost + DB writes | Rate-limit; move autonomous settlement into the worker; keep `/api/verify` demo-only |
 | Med | App connects as the Postgres **superuser** (`DATABASE_URL`) — broad blast radius if env leaks | Use Supabase RLS + a least-privilege role / the service key server-side only |
+| Med | Fixture registration trusts one authority wallet for kickoff/team metadata | Verify fixture metadata through TxLINE `validate_fixture`, or use a governed multisig |
+| Med | Reveal secrets live in browser local storage | Keep the displayed backup flow; add encrypted cross-device recovery only if it cannot reveal choices early |
 
 ## Not in scope
 No user funds, no custody, no real-money settlement, no mainnet — devnet play-data only.

@@ -1,0 +1,1514 @@
+{
+  "address": "2GbTP6bVAPVZt7EUu5doNtZhBjcdNJEzWBRtzoujwezR",
+  "metadata": {
+    "name": "edgedesk",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Verifiable friend prediction challenges"
+  },
+  "instructions": [
+    {
+      "name": "accept_challenge",
+      "discriminator": [
+        195,
+        227,
+        139,
+        241,
+        55,
+        193,
+        153,
+        105
+      ],
+      "accounts": [
+        {
+          "name": "invitee",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "challenge"
+          ]
+        },
+        {
+          "name": "challenge",
+          "writable": true
+        },
+        {
+          "name": "invitee_profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "invitee"
+              }
+            ]
+          }
+        },
+        {
+          "name": "prediction",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  101,
+                  100,
+                  105,
+                  99,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "challenge"
+              },
+              {
+                "kind": "account",
+                "path": "invitee"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "commitment",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "confidence",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "cancel_challenge",
+      "discriminator": [
+        231,
+        253,
+        0,
+        151,
+        179,
+        94,
+        5,
+        152
+      ],
+      "accounts": [
+        {
+          "name": "challenger",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "challenge"
+          ]
+        },
+        {
+          "name": "challenge",
+          "writable": true
+        },
+        {
+          "name": "prediction",
+          "writable": true
+        },
+        {
+          "name": "challenger_profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "challenger"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "create_challenge",
+      "discriminator": [
+        170,
+        244,
+        47,
+        1,
+        1,
+        15,
+        173,
+        239
+      ],
+      "accounts": [
+        {
+          "name": "challenger",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "invitee"
+        },
+        {
+          "name": "fixture"
+        },
+        {
+          "name": "challenger_profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "challenger"
+              }
+            ]
+          }
+        },
+        {
+          "name": "challenge",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  104,
+                  97,
+                  108,
+                  108,
+                  101,
+                  110,
+                  103,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "challenger"
+              },
+              {
+                "kind": "arg",
+                "path": "nonce"
+              }
+            ]
+          }
+        },
+        {
+          "name": "prediction",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  101,
+                  100,
+                  105,
+                  99,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "challenge"
+              },
+              {
+                "kind": "account",
+                "path": "challenger"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "nonce",
+          "type": "u64"
+        },
+        {
+          "name": "team",
+          "type": "u8"
+        },
+        {
+          "name": "commitment",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "confidence",
+          "type": "u16"
+        }
+      ]
+    },
+    {
+      "name": "create_profile",
+      "discriminator": [
+        225,
+        205,
+        234,
+        143,
+        17,
+        186,
+        50,
+        220
+      ],
+      "accounts": [
+        {
+          "name": "profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        },
+        {
+          "name": "owner",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "expire_committed_challenge",
+      "discriminator": [
+        223,
+        102,
+        75,
+        252,
+        223,
+        9,
+        130,
+        89
+      ],
+      "accounts": [
+        {
+          "name": "challenge",
+          "writable": true
+        },
+        {
+          "name": "challenger",
+          "relations": [
+            "challenge"
+          ]
+        },
+        {
+          "name": "invitee",
+          "relations": [
+            "challenge"
+          ]
+        },
+        {
+          "name": "challenger_prediction",
+          "relations": [
+            "challenge"
+          ]
+        },
+        {
+          "name": "invitee_prediction",
+          "relations": [
+            "challenge"
+          ]
+        },
+        {
+          "name": "challenger_profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "challenger"
+              }
+            ]
+          }
+        },
+        {
+          "name": "invitee_profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "invitee"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "expire_open_challenge",
+      "discriminator": [
+        182,
+        206,
+        177,
+        227,
+        38,
+        102,
+        189,
+        90
+      ],
+      "accounts": [
+        {
+          "name": "challenge",
+          "writable": true
+        },
+        {
+          "name": "challenger",
+          "relations": [
+            "challenge"
+          ]
+        },
+        {
+          "name": "challenger_prediction",
+          "relations": [
+            "challenge"
+          ]
+        },
+        {
+          "name": "challenger_profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "challenger"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "finalize_challenge",
+      "discriminator": [
+        184,
+        38,
+        132,
+        51,
+        103,
+        143,
+        203,
+        9
+      ],
+      "accounts": [
+        {
+          "name": "challenge",
+          "writable": true
+        },
+        {
+          "name": "challenger",
+          "relations": [
+            "challenge"
+          ]
+        },
+        {
+          "name": "invitee",
+          "relations": [
+            "challenge"
+          ]
+        },
+        {
+          "name": "challenger_prediction",
+          "relations": [
+            "challenge"
+          ]
+        },
+        {
+          "name": "invitee_prediction",
+          "relations": [
+            "challenge"
+          ]
+        },
+        {
+          "name": "challenger_profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "challenger"
+              }
+            ]
+          }
+        },
+        {
+          "name": "invitee_profile",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  102,
+                  105,
+                  108,
+                  101
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "invitee"
+              }
+            ]
+          }
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "initialize_config",
+      "discriminator": [
+        208,
+        127,
+        21,
+        1,
+        194,
+        190,
+        196,
+        70
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "mark_revealed",
+      "discriminator": [
+        135,
+        82,
+        225,
+        178,
+        43,
+        8,
+        130,
+        34
+      ],
+      "accounts": [
+        {
+          "name": "challenge",
+          "writable": true
+        },
+        {
+          "name": "challenger_prediction",
+          "relations": [
+            "challenge"
+          ]
+        },
+        {
+          "name": "invitee_prediction",
+          "relations": [
+            "challenge"
+          ]
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "register_fixture",
+      "discriminator": [
+        221,
+        195,
+        139,
+        2,
+        129,
+        226,
+        144,
+        197
+      ],
+      "accounts": [
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "fixture",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  105,
+                  120,
+                  116,
+                  117,
+                  114,
+                  101
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "fixture_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "authority",
+          "writable": true,
+          "signer": true,
+          "relations": [
+            "config"
+          ]
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "fixture_id",
+          "type": "u64"
+        },
+        {
+          "name": "participant_one_team",
+          "type": "string"
+        },
+        {
+          "name": "participant_two_team",
+          "type": "string"
+        },
+        {
+          "name": "kickoff",
+          "type": "i64"
+        }
+      ]
+    },
+    {
+      "name": "reveal_prediction",
+      "discriminator": [
+        76,
+        137,
+        127,
+        4,
+        163,
+        5,
+        110,
+        64
+      ],
+      "accounts": [
+        {
+          "name": "owner",
+          "signer": true,
+          "relations": [
+            "prediction"
+          ]
+        },
+        {
+          "name": "challenge",
+          "relations": [
+            "prediction"
+          ]
+        },
+        {
+          "name": "prediction",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  101,
+                  100,
+                  105,
+                  99,
+                  116,
+                  105,
+                  111,
+                  110
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "challenge"
+              },
+              {
+                "kind": "account",
+                "path": "owner"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "choice",
+          "type": "bool"
+        },
+        {
+          "name": "salt",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "settle_prediction",
+      "discriminator": [
+        201,
+        129,
+        177,
+        154,
+        16,
+        155,
+        48,
+        41
+      ],
+      "accounts": [
+        {
+          "name": "challenge",
+          "writable": true,
+          "relations": [
+            "prediction"
+          ]
+        },
+        {
+          "name": "fixture",
+          "relations": [
+            "challenge"
+          ]
+        },
+        {
+          "name": "prediction",
+          "writable": true
+        },
+        {
+          "name": "txline_program"
+        },
+        {
+          "name": "daily_scores_merkle_roots"
+        }
+      ],
+      "args": [
+        {
+          "name": "txline_instruction_data",
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "name": "verify_bound_txline",
+      "docs": [
+        "Stateless trust-boundary probe. This validates the exact fixture/team",
+        "proposition before executing the same TxLINE CPI used by settlement."
+      ],
+      "discriminator": [
+        45,
+        199,
+        105,
+        130,
+        48,
+        87,
+        204,
+        48
+      ],
+      "accounts": [
+        {
+          "name": "txline_program"
+        },
+        {
+          "name": "daily_scores_merkle_roots"
+        }
+      ],
+      "args": [
+        {
+          "name": "fixture_id",
+          "type": "u64"
+        },
+        {
+          "name": "team",
+          "type": "u8"
+        },
+        {
+          "name": "txline_instruction_data",
+          "type": "bytes"
+        }
+      ]
+    },
+    {
+      "name": "verify_txline",
+      "docs": [
+        "Stateless diagnostic for the deployment gate. It executes the identical",
+        "CPI verification used by settlement but cannot mutate prediction state."
+      ],
+      "discriminator": [
+        202,
+        147,
+        202,
+        141,
+        247,
+        146,
+        28,
+        105
+      ],
+      "accounts": [
+        {
+          "name": "txline_program"
+        },
+        {
+          "name": "daily_scores_merkle_roots"
+        }
+      ],
+      "args": [
+        {
+          "name": "txline_instruction_data",
+          "type": "bytes"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Challenge",
+      "discriminator": [
+        119,
+        250,
+        161,
+        121,
+        119,
+        81,
+        22,
+        208
+      ]
+    },
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    },
+    {
+      "name": "Fixture",
+      "discriminator": [
+        46,
+        254,
+        24,
+        43,
+        40,
+        44,
+        141,
+        197
+      ]
+    },
+    {
+      "name": "Prediction",
+      "discriminator": [
+        98,
+        127,
+        141,
+        187,
+        218,
+        33,
+        8,
+        14
+      ]
+    },
+    {
+      "name": "Profile",
+      "discriminator": [
+        184,
+        101,
+        165,
+        188,
+        95,
+        63,
+        127,
+        188
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "SelfChallenge",
+      "msg": "You cannot challenge your own wallet"
+    },
+    {
+      "code": 6001,
+      "name": "InvalidConfidence",
+      "msg": "Only confidence values 25, 50, 75, and 100 are allowed"
+    },
+    {
+      "code": 6002,
+      "name": "InsufficientConfidence",
+      "msg": "Not enough confidence is available"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidTeam",
+      "msg": "The selected team is invalid"
+    },
+    {
+      "code": 6004,
+      "name": "ChallengeClosed",
+      "msg": "This challenge is closed"
+    },
+    {
+      "code": 6005,
+      "name": "WrongInvitee",
+      "msg": "This wallet was not invited"
+    },
+    {
+      "code": 6006,
+      "name": "InvalidChallengeState",
+      "msg": "The challenge is not in the required state"
+    },
+    {
+      "code": 6007,
+      "name": "RevealClosed",
+      "msg": "The reveal deadline has passed"
+    },
+    {
+      "code": 6008,
+      "name": "AlreadyRevealed",
+      "msg": "This prediction was already revealed"
+    },
+    {
+      "code": 6009,
+      "name": "InvalidReveal",
+      "msg": "The reveal does not match the on-chain commitment"
+    },
+    {
+      "code": 6010,
+      "name": "BothRevealsRequired",
+      "msg": "Both participants must reveal first"
+    },
+    {
+      "code": 6011,
+      "name": "MatchNotStarted",
+      "msg": "The match has not started"
+    },
+    {
+      "code": 6012,
+      "name": "PredictionNotRevealed",
+      "msg": "The prediction has not been revealed"
+    },
+    {
+      "code": 6013,
+      "name": "InvalidTxlineProgram",
+      "msg": "The TxLINE program is invalid"
+    },
+    {
+      "code": 6014,
+      "name": "MissingTxlineReturnData",
+      "msg": "TxLINE returned no verification result"
+    },
+    {
+      "code": 6015,
+      "name": "InvalidTxlineReturnData",
+      "msg": "TxLINE return data is invalid"
+    },
+    {
+      "code": 6016,
+      "name": "BothSettlementsRequired",
+      "msg": "Both predictions must be settled"
+    },
+    {
+      "code": 6017,
+      "name": "CannotCancel",
+      "msg": "This challenge cannot be cancelled"
+    },
+    {
+      "code": 6018,
+      "name": "MathOverflow",
+      "msg": "Arithmetic overflow"
+    },
+    {
+      "code": 6019,
+      "name": "TeamNameTooLong",
+      "msg": "Team names are limited to 32 bytes"
+    },
+    {
+      "code": 6020,
+      "name": "InvalidKickoff",
+      "msg": "Kickoff must be in the future"
+    },
+    {
+      "code": 6021,
+      "name": "ProfileOwnerMismatch",
+      "msg": "The profile does not belong to this wallet"
+    },
+    {
+      "code": 6022,
+      "name": "PredictionMismatch",
+      "msg": "The prediction does not belong to this challenge"
+    },
+    {
+      "code": 6023,
+      "name": "ChallengeNotExpired",
+      "msg": "The challenge has not reached kickoff"
+    },
+    {
+      "code": 6024,
+      "name": "BothRevealsReady",
+      "msg": "Both reveals are ready; mark the challenge revealed instead"
+    },
+    {
+      "code": 6025,
+      "name": "InvalidFixture",
+      "msg": "The fixture ID is invalid"
+    },
+    {
+      "code": 6026,
+      "name": "FixtureMismatch",
+      "msg": "The registered fixture metadata does not match"
+    },
+    {
+      "code": 6027,
+      "name": "InvalidTxlineInstruction",
+      "msg": "The TxLINE instruction is not validate_stat data"
+    },
+    {
+      "code": 6028,
+      "name": "TxlineFixtureMismatch",
+      "msg": "The TxLINE proof is for a different fixture"
+    },
+    {
+      "code": 6029,
+      "name": "TxlineStatMismatch",
+      "msg": "The TxLINE proof is for a different team statistic"
+    },
+    {
+      "code": 6030,
+      "name": "TxlinePeriodMismatch",
+      "msg": "The TxLINE proof is not for the full-match period"
+    },
+    {
+      "code": 6031,
+      "name": "TxlinePredicateMismatch",
+      "msg": "The TxLINE predicate must be a single score stat greater than zero"
+    },
+    {
+      "code": 6032,
+      "name": "InvalidTxlineRoot",
+      "msg": "The TxLINE daily root does not match the proof timestamp"
+    }
+  ],
+  "types": [
+    {
+      "name": "Challenge",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "fixture",
+            "type": "pubkey"
+          },
+          {
+            "name": "fixture_id",
+            "type": "u64"
+          },
+          {
+            "name": "challenger",
+            "type": "pubkey"
+          },
+          {
+            "name": "invitee",
+            "type": "pubkey"
+          },
+          {
+            "name": "challenger_prediction",
+            "type": "pubkey"
+          },
+          {
+            "name": "invitee_prediction",
+            "type": "pubkey"
+          },
+          {
+            "name": "team",
+            "type": "u8"
+          },
+          {
+            "name": "kickoff",
+            "type": "i64"
+          },
+          {
+            "name": "nonce",
+            "type": "u64"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "ChallengeStatus"
+              }
+            }
+          },
+          {
+            "name": "result",
+            "type": {
+              "defined": {
+                "name": "ChallengeResult"
+              }
+            }
+          },
+          {
+            "name": "finalized_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ChallengeResult",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Pending"
+          },
+          {
+            "name": "ChallengerWon"
+          },
+          {
+            "name": "InviteeWon"
+          },
+          {
+            "name": "Draw"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ChallengeStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Open"
+          },
+          {
+            "name": "Committed"
+          },
+          {
+            "name": "Revealed"
+          },
+          {
+            "name": "Settling"
+          },
+          {
+            "name": "Finalized"
+          },
+          {
+            "name": "Cancelled"
+          },
+          {
+            "name": "Expired"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Config",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Fixture",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "fixture_id",
+            "type": "u64"
+          },
+          {
+            "name": "participant_one_team",
+            "type": "string"
+          },
+          {
+            "name": "participant_two_team",
+            "type": "string"
+          },
+          {
+            "name": "kickoff",
+            "type": "i64"
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "FixtureStatus"
+              }
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FixtureStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Scheduled"
+          },
+          {
+            "name": "Live"
+          },
+          {
+            "name": "Finished"
+          },
+          {
+            "name": "Void"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Prediction",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "challenge",
+            "type": "pubkey"
+          },
+          {
+            "name": "commitment",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "confidence",
+            "type": "u16"
+          },
+          {
+            "name": "choice",
+            "type": "bool"
+          },
+          {
+            "name": "salt",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "PredictionStatus"
+              }
+            }
+          },
+          {
+            "name": "correct",
+            "type": "bool"
+          },
+          {
+            "name": "proven_value",
+            "type": "i32"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "revealed_at",
+            "type": "i64"
+          },
+          {
+            "name": "settled_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PredictionStatus",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Committed"
+          },
+          {
+            "name": "Revealed"
+          },
+          {
+            "name": "Settled"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Profile",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "reputation",
+            "type": "i64"
+          },
+          {
+            "name": "available_confidence",
+            "type": "u16"
+          },
+          {
+            "name": "locked_confidence",
+            "type": "u16"
+          },
+          {
+            "name": "challenges",
+            "type": "u32"
+          },
+          {
+            "name": "wins",
+            "type": "u32"
+          },
+          {
+            "name": "losses",
+            "type": "u32"
+          },
+          {
+            "name": "draws",
+            "type": "u32"
+          },
+          {
+            "name": "hits",
+            "type": "u32"
+          },
+          {
+            "name": "misses",
+            "type": "u32"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    }
+  ]
+}

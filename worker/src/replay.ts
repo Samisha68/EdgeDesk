@@ -2,12 +2,12 @@
 // when no match is live during judging. Built out on Day 2.
 
 import { readFile } from "node:fs/promises";
-import type { RawMatch, RawOdds, RawEvent } from "./txodds/client.js";
+import type { NormEvent, NormMatch, NormOdds } from "./txodds/client.js";
 
 export interface ReplayFixture {
-  match: RawMatch;
-  odds: RawOdds[]; // ordered by ts
-  events: RawEvent[];
+  match: NormMatch;
+  odds: NormOdds[]; // ordered by ts
+  events: NormEvent[];
 }
 
 export async function loadFixture(path: string): Promise<ReplayFixture> {
@@ -22,7 +22,7 @@ export async function loadFixture(path: string): Promise<ReplayFixture> {
 export async function* streamFixture(
   fixture: ReplayFixture,
   speed = 60,
-): AsyncGenerator<RawOdds> {
+): AsyncGenerator<NormOdds> {
   const sorted = [...fixture.odds].sort((a, b) => a.ts - b.ts);
   let prev = sorted[0]?.ts ?? 0;
   for (const o of sorted) {

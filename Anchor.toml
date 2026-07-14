@@ -1,0 +1,19 @@
+[toolchain]
+anchor_version = "0.31.1"
+
+[features]
+resolution = true
+skip-lint = false
+
+[programs.localnet]
+edgedesk = "2GbTP6bVAPVZt7EUu5doNtZhBjcdNJEzWBRtzoujwezR"
+
+[programs.devnet]
+edgedesk = "2GbTP6bVAPVZt7EUu5doNtZhBjcdNJEzWBRtzoujwezR"
+
+[provider]
+cluster = "localnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "pnpm exec ts-mocha -p ./tsconfig.anchor.json -t 1000000 tests/**/*.ts"

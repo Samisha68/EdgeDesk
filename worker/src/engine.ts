@@ -19,7 +19,7 @@ export async function generateCalls() {
 
     const favoredSide: "home" | "away" = latest.pHome >= latest.pAway ? "home" : "away";
     const favoredTeam = favoredSide === "home" ? f.home : f.away;
-    // statKey 1 = Participant 1 goals, 2 = Participant 2 goals (period 0 = full match)
+    // statKey 1 = Participant 1 goals, 2 = Participant 2 goals.
     const participant1 = f.participant1IsHome ? f.home : f.away;
     const statKey = favoredTeam === participant1 ? 1 : 2;
     const claim = `${favoredTeam} to score`;

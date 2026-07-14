@@ -1,123 +1,74 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useConnection } from "@solana/wallet-adapter-react";
+import { PublicKey } from "@solana/web3.js";
+import {
+  accountExplorer, bytesToHex, enumName, readonlyProgram, settlementEvidence, transactionExplorer,
+  type ChallengeAccount, type FixtureAccount, type PredictionAccount,
+  type SettlementEvidence,
+} from "@/lib/solana/edgedesk";
 
-interface Preset {
-  question: string;
-  hint: string;
-  expect: "yes" | "no";
-  params: { fixtureId: number; seq: number; statKey: number; threshold: number; comparison: string };
-}
-
-// Two checks over the same real, finished match. One is true, one is false —
-// so you can see the blockchain actually decides, it doesn't just say "yes".
-const PRESETS: Preset[] = [
-  { question: "Did the away team score in the first half?", hint: "They did — so this should come back TRUE.", expect: "yes", params: { fixtureId: 17952170, seq: 941, statKey: 1002, threshold: 0, comparison: "greaterThan" } },
-  { question: "Did the away team score 6 or more in the first half?", hint: "They didn't — so this should come back FALSE.", expect: "no", params: { fixtureId: 17952170, seq: 941, statKey: 1002, threshold: 5, comparison: "greaterThan" } },
-];
-
-interface Result {
-  proven: boolean | null;
-  value?: number;
-  pda?: string;
-  rootExists?: boolean;
-  logs?: string[];
-  error?: string;
+interface Receipt {
+  challenge: ChallengeAccount;
+  fixture: FixtureAccount;
+  challenger: PredictionAccount;
+  invitee: PredictionAccount | null;
+  evidence: SettlementEvidence;
 }
 
 export default function ProofPage() {
-  const [loading, setLoading] = useState<number | null>(null);
-  const [result, setResult] = useState<Result | null>(null);
-  const [asked, setAsked] = useState<Preset | null>(null);
+  const { connection } = useConnection();
+  const program = useMemo(() => readonlyProgram(connection), [connection]);
+  const [address, setAddress] = useState("");
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  async function run(preset: Preset, i: number) {
-    setLoading(i);
-    setResult(null);
-    setAsked(preset);
+  async function inspect(raw = address) {
+    setLoading(true); setError(null); setReceipt(null);
     try {
-      const q = new URLSearchParams(
-        Object.entries(preset.params).reduce((a, [k, v]) => ({ ...a, [k]: String(v) }), {}),
-      ).toString();
-      const r = await fetch(`/api/verify?${q}`, { cache: "no-store" });
-      setResult(await r.json());
-    } catch (e) {
-      setResult({ proven: null, error: String(e) });
-    } finally {
-      setLoading(null);
-    }
+      const key = new PublicKey(raw.trim());
+      const challenge = await (program.account as any).challenge.fetch(key) as ChallengeAccount;
+      const fixture = await (program.account as any).fixture.fetch(challenge.fixture) as FixtureAccount;
+      const challenger = await (program.account as any).prediction.fetch(challenge.challengerPrediction) as PredictionAccount;
+      const invitee = challenge.inviteePrediction.equals(PublicKey.default) ? null : await (program.account as any).prediction.fetch(challenge.inviteePrediction) as PredictionAccount;
+      const evidence = await settlementEvidence(connection, key);
+      setReceipt({ challenge, fixture, challenger, invitee, evidence });
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    finally { setLoading(false); }
   }
 
-  return (
-    <div className="mx-auto max-w-3xl px-4 py-10">
-      <h1>Proof, not promises.</h1>
-      <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[var(--muted)]">
-        Every result on EdgeDesk is checked against the official match data recorded on the
-        Solana blockchain. You don&apos;t have to take our word for it — pick a question below and
-        the blockchain answers it live, right now.
-      </p>
+  useEffect(() => {
+    const initial = new URLSearchParams(window.location.search).get("challenge");
+    if (initial) { setAddress(initial); inspect(initial); }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-      <div className="mt-7 space-y-2">
-        {PRESETS.map((p, i) => (
-          <button
-            key={p.question}
-            onClick={() => run(p, i)}
-            disabled={loading !== null}
-            className="panel block w-full p-4 text-left hover:border-[var(--pitch)] disabled:opacity-50"
-          >
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[15px] font-medium">{p.question}</span>
-              <span className="mono shrink-0 text-[11px] text-[var(--muted)]">
-                {loading === i ? "asking the blockchain…" : "check it →"}
-              </span>
-            </div>
-            <div className="mt-1 text-[13px] text-[var(--muted)]">{p.hint}</div>
-          </button>
-        ))}
-      </div>
-
-      {result && asked ? (
-        <div className="panel mt-6 p-5">
-          <div className="text-[13px] text-[var(--muted)]">{asked.question}</div>
-          {result.error ? (
-            <div className="mt-2 text-[14px] text-[var(--down)]">Couldn&apos;t reach the blockchain: {result.error}</div>
-          ) : (
-            <>
-              <div className="mt-2 flex flex-wrap items-center gap-3">
-                <span
-                  className="serif text-2xl font-semibold"
-                  style={{ color: result.proven ? "var(--pitch)" : "var(--down)" }}
-                >
-                  {result.proven ? "Yes — proven true." : "No — proven false."}
-                </span>
-              </div>
-              <p className="mt-2 max-w-xl text-[14px] leading-relaxed text-[var(--muted)]">
-                The Solana blockchain confirmed this straight from the official match record — the
-                away team scored <span className="text-[var(--text)]">{result.value}</span> in the
-                first half. Nobody at EdgeDesk decided this, and nobody can change it. Anyone can
-                re-run the exact check and get the same answer.
-              </p>
-
-              <details className="mt-4">
-                <summary className="mono cursor-pointer text-[11px] text-[var(--muted)] hover:text-[var(--text)]">
-                  Technical detail (for the curious)
-                </summary>
-                <div className="mono mt-2 text-[11px] text-[var(--muted)]">
-                  on-chain record: <span className="text-[var(--text)]">{result.pda}</span> · exists: {String(result.rootExists)}
-                </div>
-                {result.logs?.length ? (
-                  <pre className="mono mt-2 max-h-48 overflow-auto rounded bg-black/30 p-3 text-[11px] leading-relaxed text-[var(--muted)]">
-                    {result.logs.filter((l) => /Program log|validate|predicate|root/i.test(l)).join("\n")}
-                  </pre>
-                ) : null}
-              </details>
-            </>
-          )}
-        </div>
-      ) : null}
-
-      <p className="mono mt-8 text-[11px] text-[var(--muted)]">
-        Runs live against Solana devnet. This is exactly how every prediction on EdgeDesk is settled.
-      </p>
-    </div>
-  );
+  return <div className="mx-auto max-w-4xl px-4 py-10">
+    <div className="pill mb-4">Integrity Explorer</div>
+    <h1>Verify the complete prediction record.</h1>
+    <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[var(--muted)]">Inspect who committed, when they committed, what they revealed, and whether TxLINE settlement finalized their reputation. The commitment exists before kickoff and cannot be edited by EdgeDesk.</p>
+    <div className="mt-7 flex gap-2"><input value={address} onChange={e => setAddress(e.target.value)} placeholder="Challenge account address" className="min-w-0 flex-1 rounded border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2 text-sm" /><button onClick={() => inspect()} disabled={loading || address.length < 32} className="rounded bg-[var(--pitch)] px-4 py-2 text-sm font-semibold text-black disabled:opacity-40">{loading ? "checking…" : "Inspect"}</button></div>
+    {error ? <p className="mt-4 text-sm text-[var(--down)]">Could not read that challenge: {error}</p> : null}
+    {receipt ? <ReceiptView address={address.trim()} receipt={receipt} /> : null}
+    <section className="mt-10 border-t border-[var(--line)] pt-6"><h2 className="text-xl">What Solana proves</h2><div className="mt-4 grid gap-4 sm:grid-cols-3"><Fact n="1" title="Authorship" body="Each commitment requires its owner wallet signature." /><Fact n="2" title="Timing" body="The program rejects commitments and reveals after kickoff." /><Fact n="3" title="Outcome" body="Final status is written only after TxLINE verification returns through CPI." /></div><p className="mono mt-6 text-[11px] text-[var(--muted)]">If the TxLINE CPI gate is not available on the deployed cluster, predictions remain PENDING. EdgeDesk has no admin settlement override.</p></section>
+  </div>;
 }
+
+function ReceiptView({ address, receipt }: { address: string; receipt: Receipt }) {
+  const status = enumName(receipt.challenge.status);
+  const team = receipt.challenge.team === 0 ? receipt.fixture.participantOneTeam : receipt.fixture.participantTwoTeam;
+  return <section className="mt-7 border-y border-[var(--line)] py-6"><div className="flex flex-wrap items-center justify-between gap-2"><div><div className="mono text-[10px] text-[var(--muted)]">PROPOSITION</div><h2 className="mt-1 text-xl">Will {team} score?</h2><p className="mono mt-1 text-[10px] text-[var(--muted)]">TxLINE participant score {receipt.challenge.team + 1} · full match · greater than 0</p></div><span className="pill" style={{ color: status === "finalized" ? "var(--pitch)" : "var(--warn)" }}>{status}</span></div><div className="mt-5 grid gap-3 sm:grid-cols-2"><PredictionReceipt label="CHALLENGER" prediction={receipt.challenger} visible={status !== "open" && status !== "committed"} /><PredictionReceipt label="INVITED FRIEND" prediction={receipt.invitee} visible={status !== "open" && status !== "committed"} /></div><Evidence evidence={receipt.evidence} /><div className="mono mt-4 break-all text-[10px] text-[var(--muted)]">fixture {receipt.fixture.fixtureId.toString()} · kickoff {new Date(receipt.fixture.kickoff.toNumber() * 1000).toLocaleString()} · <a href={accountExplorer(address)} target="_blank" rel="noreferrer" className="text-[var(--pitch)] underline">Solana account</a></div></section>;
+}
+
+function PredictionReceipt({ label, prediction, visible }: { label: string; prediction: PredictionAccount | null; visible: boolean }) {
+  if (!prediction) return <div className="panel p-4"><div className="mono text-[10px] text-[var(--muted)]">{label}</div><p className="mt-3 text-sm text-[var(--muted)]">Not committed</p></div>;
+  const status = enumName(prediction.status);
+  return <div className="panel p-4"><div className="mono text-[10px] text-[var(--muted)]">{label}</div><div className="mono mt-2 break-all text-[11px]">{prediction.owner.toBase58()}</div><div className="mt-3 text-sm">{visible ? `${prediction.choice ? "YES" : "NO"} · confidence ${prediction.confidence}` : "Choice hidden"}</div><div className="mono mt-2 text-[10px] text-[var(--muted)]">{status} · committed {new Date(prediction.createdAt.toNumber() * 1000).toLocaleString()}</div><div className="mono mt-2 break-all text-[10px] text-[var(--muted)]">commitment {bytesToHex(Uint8Array.from(prediction.commitment))}</div>{prediction.revealedAt.toNumber() > 0 ? <div className="mono mt-1 text-[10px] text-[var(--muted)]">revealed {new Date(prediction.revealedAt.toNumber() * 1000).toLocaleString()}</div> : null}{status === "settled" ? <div className={`mt-2 font-semibold ${prediction.correct ? "text-[var(--pitch)]" : "text-[var(--down)]"}`}>{prediction.correct ? "PASS" : "FAIL"} · proven value {prediction.provenValue}</div> : null}</div>;
+}
+
+function Evidence({ evidence }: { evidence: SettlementEvidence }) {
+  return <div className="mt-4 border-t border-[var(--line)] pt-4"><div className="mono text-[10px] text-[var(--muted)]">SETTLEMENT EVIDENCE</div>{evidence.dailyRoot ? <div className="mono mt-2 break-all text-[11px]">TxLINE daily root <a className="text-[var(--pitch)] underline" href={accountExplorer(evidence.dailyRoot)} target="_blank" rel="noreferrer">{evidence.dailyRoot.toBase58()}</a></div> : <div className="mt-2 text-sm text-[var(--muted)]">{evidence.lookupError ? "Transaction history is temporarily unavailable from the RPC. The account state above remains authoritative." : "PENDING · TxLINE has not published a settlement transaction for this challenge."}</div>}<div className="mt-2 flex flex-wrap gap-3">{evidence.settlementSignatures.map((signature, index) => <a key={signature} href={transactionExplorer(signature)} target="_blank" rel="noreferrer" className="mono text-[11px] text-[var(--pitch)] underline">settlement {index + 1}</a>)}{evidence.finalizationSignature ? <a href={transactionExplorer(evidence.finalizationSignature)} target="_blank" rel="noreferrer" className="mono text-[11px] text-[var(--pitch)] underline">finalization</a> : null}</div></div>;
+}
+
+function Fact({ n, title, body }: { n: string; title: string; body: string }) { return <div><div className="mono text-[11px] text-[var(--pitch)]">0{n}</div><div className="mt-1 font-semibold">{title}</div><p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">{body}</p></div>; }

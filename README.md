@@ -1,57 +1,97 @@
 # EdgeDesk
 
-**The trading terminal for live football markets.** EdgeDesk reads live odds (TxODDS),
-detects tradable signals, and **timestamps every call on Solana the moment it's made**,
-then settles it against the real result. Each call is independently verifiable.
+**Verifiable World Cup prediction challenges for friends.** Two wallets make hidden
+predictions, commit them on Solana before kickoff, reveal after both are locked, and
+build permanent reputation from TxLINE-proven match outcomes.
 
-> Superteam × TxODDS World Cup Hackathon · Track: Trading Tools & Agents. Solana devnet.
-> Not a sportsbook, not a betting bot — analytics + verifiable signals only.
+> Superteam × TxODDS World Cup Hackathon · Solana devnet · no wagering or tokens.
 
-## Status
+## Why Solana
 
-Day 1 scaffold: runnable Next.js terminal on deterministic mock data (live matches,
-odds sparklines, signal feed with on-chain attest/settle chips, match detail with odds
-chart + event markers, and a track-record leaderboard). TxODDS + Solana + Supabase wire
-in over the following days.
+EdgeDesk's Anchor program owns authorship, deadlines, commitments, settlement state,
+confidence budgets, and reputation. Supabase indexes fixtures and odds but is not the
+authority for challenges. TxLINE's `validate_stat` instruction is invoked by CPI, and
+the program accepts only return data produced by the fixed TxLINE program ID.
 
-## Stack
+Program: [`2GbTP6bVAPVZt7EUu5doNtZhBjcdNJEzWBRtzoujwezR`](https://explorer.solana.com/address/2GbTP6bVAPVZt7EUu5doNtZhBjcdNJEzWBRtzoujwezR?cluster=devnet)
 
-- **Frontend:** Next.js 14 (App Router) + React 18 + TypeScript + Tailwind. Wallet via `@solana/wallet-adapter` (Phantom).
-- **Worker** (`/worker`): standalone Node service — ingest, signal engine, attest + settle. Replay mode for demos.
-- **DB:** Supabase (Postgres + Realtime). Migration in `supabase/migrations`.
-- **Chain:** Solana devnet, Memo-program attestation (no Anchor).
+## User flow
 
-## Run locally
+1. Open an upcoming match and enter a friend's wallet.
+2. Choose whether a team will score and commit 25, 50, 75, or 100 confidence.
+3. Share the challenge link. The invited wallet commits independently.
+4. Both wallets reveal after both commitments are immutable.
+5. The worker submits TxLINE's match proof through the Anchor program.
+6. Confidence raises or lowers each wallet's permanent reputation.
+
+Reveal secrets remain in browser storage and are shown once as a backup. EdgeDesk
+cannot recover a lost secret or alter a committed choice.
+
+## Architecture
+
+- **App:** Next.js 14, React, TypeScript, Tailwind, Solana Wallet Adapter.
+- **Program:** Anchor 0.31.1 / Rust. Profile, fixture, challenge, and prediction PDAs.
+- **Oracle:** TxLINE `validate_stat` CPI against daily scores Merkle-root accounts.
+- **Worker:** TxODDS ingest, fixture bootstrap, permissionless settlement/finalization.
+- **Cache:** Supabase Postgres for matches, odds, events, and legacy agent calls.
+
+The CPI deployment gate is verified on devnet for both a true and false predicate:
+approximately 194.6k compute units and an 823-byte transaction.
+
+## Run
 
 ```bash
 pnpm install
-cp .env.example .env.local   # fill in as services come online
-pnpm dev                     # http://localhost:3000
+cp .env.example .env.local
+pnpm dev
 ```
 
-Worker (later days):
+Build and test the program:
 
 ```bash
-cd worker && pnpm install
-pnpm replay                  # re-stream a recorded match
+cargo test
+anchor build
+pnpm -C worker spike:cpi
+pnpm -C worker acceptance:devnet
 ```
 
-## Deploy (public URL)
+Initialize the deployed program and register upcoming database fixtures:
 
-Frontend deploys to Vercel from this repo root (zero config — it's a standard Next app).
-1. Push to GitHub.
-2. Import the repo at vercel.com/new.
-3. Add env vars from `.env.example` as they come online.
-
-## Layout
-
-```
-app/            Next routes: / (landing), /terminal, /match/[id], /leaderboard
-components/      MatchTile, OddsChart, SignalCard, StatusChip, WalletButton, Sparkline
-lib/            types, implied-probability math, mock data, signal rules
-worker/          ingest + signal engine + attest/settle (skeleton) + replay
-supabase/        Postgres migration
-docs/            (private, gitignored) plan
+```bash
+pnpm -C worker bootstrap:program
 ```
 
-See `docs/PLAN.md` for the full build plan and the settlement/attestation design.
+Run ingestion and on-chain settlement:
+
+```bash
+INGEST_INTERVAL_S=30 pnpm -C worker start
+```
+
+Run one idempotent ingest/settlement pass (useful immediately after a fixture finishes):
+
+```bash
+pnpm -C worker settle:once
+```
+
+The worker exposes `/healthz` on `PORT` and includes `Dockerfile.worker` plus a
+`render.yaml` blueprint. Hosted settlement credentials are supplied only as secret
+environment variables; the container never includes local keypair or TxLINE files.
+
+The live devnet trust-boundary probe accepts the exact fixture/team score proof and
+rejects proofs for a different fixture or participant. A two-wallet acceptance run
+also verifies commit, invited acceptance, both reveals, confidence locks, idempotent
+reconciliation, and rejection of wrong-wallet and invalid-reveal attempts.
+
+The Integrity Explorer reads commitments and prediction state directly from program
+accounts. After settlement, it decodes the TxLINE daily-root account and settlement
+and finalization signatures from the immutable Solana transactions. Transaction-history
+RPC throttling never hides the authoritative challenge account state.
+
+## Trust boundaries
+
+- Fixture registration is controlled by the configured authority for this hackathon.
+- Predictions require wallet signatures and cannot be edited after creation.
+- Settlement has no EdgeDesk admin override; invalid or unavailable proofs stay pending.
+- Real funds, custody, escrow, tokens, NFTs, and mainnet are out of scope.
+
+See [SECURITY.md](./SECURITY.md) for remaining deployment hardening.
