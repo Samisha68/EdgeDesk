@@ -1,44 +1,68 @@
 # EdgeDesk
 
-**Verifiable World Cup prediction challenges for friends.** Two wallets make hidden
-predictions, commit them on Solana before kickoff, reveal after both are locked, and
-build permanent reputation from TxLINE-proven match outcomes.
+**Verifiable World Cup prediction challenges between friends.**
 
-> Superteam × TxODDS World Cup Hackathon · Solana devnet · no wagering or tokens.
+EdgeDesk lets two wallets make private match predictions, lock them before kickoff,
+reveal them after both sides have committed, and build a permanent record from
+TxLINE-verified results.
 
-## Why Solana
+Built for the Superteam × TxODDS World Cup Hackathon. EdgeDesk runs on Solana
+devnet and does not involve wagering, custody, tokens, or real funds.
 
-EdgeDesk's Anchor program owns authorship, deadlines, commitments, settlement state,
-confidence budgets, and reputation. Supabase indexes fixtures and odds but is not the
-authority for challenges. TxLINE's `validate_stat` instruction is invoked by CPI, and
-the program accepts only return data produced by the fixed TxLINE program ID.
+## What EdgeDesk does
 
-Program: [`2GbTP6bVAPVZt7EUu5doNtZhBjcdNJEzWBRtzoujwezR`](https://explorer.solana.com/address/2GbTP6bVAPVZt7EUu5doNtZhBjcdNJEzWBRtzoujwezR?cluster=devnet)
+- Creates head-to-head prediction challenges for upcoming matches.
+- Keeps each prediction hidden until both participants have committed.
+- Locks confidence at 25, 50, 75, or 100 points.
+- Settles results from TxLINE match proofs without an EdgeDesk admin override.
+- Builds an on-chain reputation record for every participating wallet.
+- Exposes commitments, match evidence, and settlement transactions through the
+  Integrity Explorer.
 
-## User flow
+## How it works
 
-1. Open an upcoming match and enter a friend's wallet.
-2. Choose whether a team will score and commit 25, 50, 75, or 100 confidence.
-3. Share the challenge link. The invited wallet commits independently.
-4. Both wallets reveal after both commitments are immutable.
-5. The worker submits TxLINE's match proof through the Anchor program.
-6. Confidence raises or lowers each wallet's permanent reputation.
+1. Open an upcoming fixture and enter a friend's wallet address.
+2. Choose whether a team will score and select a confidence level.
+3. Sign the commitment and share the generated challenge link.
+4. The invited wallet signs its prediction independently.
+5. Both participants reveal after the commitments are locked.
+6. The settlement worker submits the match proof and finalizes reputation changes.
 
-Reveal secrets remain in browser storage and are shown once as a backup. EdgeDesk
-cannot recover a lost secret or alter a committed choice.
+Reveal secrets are stored in the browser and shown once as a backup. EdgeDesk cannot
+recover a lost secret or change a committed prediction.
 
 ## Architecture
 
-- **App:** Next.js 14, React, TypeScript, Tailwind, Solana Wallet Adapter.
-- **Program:** Anchor 0.31.1 / Rust. Profile, fixture, challenge, and prediction PDAs.
-- **Oracle:** TxLINE `validate_stat` CPI against daily scores Merkle-root accounts.
-- **Worker:** TxODDS ingest, fixture bootstrap, permissionless settlement/finalization.
-- **Cache:** Supabase Postgres for matches, odds, events, and legacy agent calls.
+| Layer | Technology | Responsibility |
+|---|---|---|
+| Web application | Next.js 14, React, TypeScript, Tailwind CSS | Match discovery, wallet interactions, challenge flows, rankings, and verification |
+| On-chain program | Anchor 0.31.1, Rust | Profiles, fixtures, commitments, deadlines, challenge state, confidence, and reputation |
+| Match proof | TxLINE `validate_stat` CPI | Verifies the selected participant's full-match score before settlement |
+| Worker | Node.js, TypeScript | Fixture ingestion, program bootstrap, proof submission, reconciliation, and finalization |
+| Data index | Supabase Postgres | Match, odds, event, and agent-demo indexing; never the authority for challenge state |
 
-The CPI deployment gate is verified on devnet for both a true and false predicate:
-approximately 194.6k compute units and an 823-byte transaction.
+The on-chain program accepts settlement return data only from the configured TxLINE
+program. If a valid proof is unavailable, the challenge remains pending rather than
+falling back to an administrator decision.
 
-## Run
+## Integrity Explorer
+
+The Integrity Explorer reads challenge and prediction accounts directly from Solana.
+For settled challenges, it also displays the TxLINE daily root and the settlement and
+finalization transaction signatures. RPC history limits may affect transaction lookup,
+but they do not change the authoritative challenge state.
+
+## Local development
+
+### Prerequisites
+
+- Node.js 20 or later
+- pnpm
+- Rust and Cargo
+- Anchor CLI 0.31.1 for program builds
+- A configured Solana devnet keypair for on-chain workflows
+
+### Start the web application
 
 ```bash
 pnpm install
@@ -46,52 +70,82 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-Build and test the program:
+Open [http://localhost:3000](http://localhost:3000).
+
+The default environment points to Solana devnet. Add the Supabase and TxODDS values
+from `.env.example` to enable live fixture ingestion and settlement workflows.
+
+## Testing
+
+Run the client tests:
+
+```bash
+pnpm test:client
+pnpm -C worker exec tsx --test \
+  ../tests/address.regression-1.test.ts \
+  ../tests/match-state.regression-1.test.ts
+```
+
+Build the production web application:
+
+```bash
+pnpm build
+```
+
+Build and test the Anchor program:
 
 ```bash
 cargo test
 anchor build
+```
+
+Run the TxLINE CPI probe and the two-wallet devnet acceptance flow:
+
+```bash
 pnpm -C worker spike:cpi
 pnpm -C worker acceptance:devnet
 ```
 
-Initialize the deployed program and register upcoming database fixtures:
+## Worker operations
+
+Initialize the deployed program and register database fixtures:
 
 ```bash
 pnpm -C worker bootstrap:program
 ```
 
-Run ingestion and on-chain settlement:
+Start continuous ingestion and settlement:
 
 ```bash
 INGEST_INTERVAL_S=30 pnpm -C worker start
 ```
 
-Run one idempotent ingest/settlement pass (useful immediately after a fixture finishes):
+Run one idempotent settlement pass:
 
 ```bash
 pnpm -C worker settle:once
 ```
 
-The worker exposes `/healthz` on `PORT` and includes `Dockerfile.worker` plus a
-`render.yaml` blueprint. Hosted settlement credentials are supplied only as secret
-environment variables; the container never includes local keypair or TxLINE files.
+The worker exposes `/healthz` on `PORT`. `Dockerfile.worker` and `render.yaml`
+provide the deployment configuration. Settlement credentials must be supplied as
+secret environment variables and are never included in the container image.
 
-The live devnet trust-boundary probe accepts the exact fixture/team score proof and
-rejects proofs for a different fixture or participant. A two-wallet acceptance run
-also verifies commit, invited acceptance, both reveals, confidence locks, idempotent
-reconciliation, and rejection of wrong-wallet and invalid-reveal attempts.
+## Security and scope
 
-The Integrity Explorer reads commitments and prediction state directly from program
-accounts. After settlement, it decodes the TxLINE daily-root account and settlement
-and finalization signatures from the immutable Solana transactions. Transaction-history
-RPC throttling never hides the authoritative challenge account state.
+- Wallet signatures authorize predictions; unsigned API requests cannot create them.
+- Commitments cannot be edited after creation.
+- Settlement proofs are bound to the fixture, participant, score statistic, period,
+  comparison, threshold, and timestamp-derived root account.
+- Fixture registration is controlled by the configured devnet authority.
+- No funds, tokens, escrow, custody, NFTs, or mainnet deployment are in scope.
 
-## Trust boundaries
+See [SECURITY.md](./SECURITY.md) for the security review and remaining hardening work.
 
-- Fixture registration is controlled by the configured authority for this hackathon.
-- Predictions require wallet signatures and cannot be edited after creation.
-- Settlement has no EdgeDesk admin override; invalid or unavailable proofs stay pending.
-- Real funds, custody, escrow, tokens, NFTs, and mainnet are out of scope.
+## Project status
 
-See [SECURITY.md](./SECURITY.md) for remaining deployment hardening.
+The devnet MVP and redesigned matchday interface are complete. Desktop and mobile QA,
+the production build, and the current client regression suite pass. Hosted worker
+activation, final adversarial program coverage, and launch hardening remain before a
+sustained public release.
+
+See [TODOS.md](./TODOS.md) for the current delivery backlog.
