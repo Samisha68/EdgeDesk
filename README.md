@@ -6,6 +6,32 @@ build permanent reputation from TxLINE-proven match outcomes.
 
 > Superteam × TxODDS World Cup Hackathon · Solana devnet · no wagering or tokens.
 
+## Project status
+
+**MVP complete; submission hardening in progress.** The end-to-end product is built:
+wallet-to-wallet challenges, hidden commit/reveal predictions, on-chain confidence and
+reputation, TxLINE proof settlement, fixture ingestion, challenge history, and the
+Integrity Explorer all run on Solana devnet.
+
+The redesigned matchday interface has passed desktop and mobile QA across Matches,
+match detail, challenge lifecycle, Rankings, Verify, and Agent. The current production
+build passes TypeScript validation, static generation, and all eight client regression
+tests. Expired fixtures are prevented from offering new challenges, and invalid proof
+addresses now provide accessible inline feedback.
+
+The project is not yet operationally complete. Before final submission or a sustained
+public launch, the remaining work is:
+
+- Activate the continuously hosted worker from `render.yaml` with production secrets.
+- Finalize and verify the recorded two-wallet devnet challenge after its fixture result.
+- Complete the remaining Anchor account-constraint and adversarial lifecycle coverage.
+- Run final wallet rejection, reload, missing-secret, and accessibility checks with real
+  wallet sessions.
+- Remove or isolate legacy settlement endpoints and remaining terminal-era internals.
+
+The frontend redesign and QA fixes are isolated on the `frontend-redesigned` branch
+until they are approved for merge.
+
 ## Why Solana
 
 EdgeDesk's Anchor program owns authorship, deadlines, commitments, settlement state,
