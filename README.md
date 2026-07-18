@@ -32,15 +32,6 @@ public launch, the remaining work is:
 The frontend redesign and QA fixes are isolated on the `frontend-redesigned` branch
 until they are approved for merge.
 
-## Why Solana
-
-EdgeDesk's Anchor program owns authorship, deadlines, commitments, settlement state,
-confidence budgets, and reputation. Supabase indexes fixtures and odds but is not the
-authority for challenges. TxLINE's `validate_stat` instruction is invoked by CPI, and
-the program accepts only return data produced by the fixed TxLINE program ID.
-
-Program: [`2GbTP6bVAPVZt7EUu5doNtZhBjcdNJEzWBRtzoujwezR`](https://explorer.solana.com/address/2GbTP6bVAPVZt7EUu5doNtZhBjcdNJEzWBRtzoujwezR?cluster=devnet)
-
 ## User flow
 
 1. Open an upcoming match and enter a friend's wallet.
