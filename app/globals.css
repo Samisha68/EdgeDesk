@@ -83,6 +83,8 @@ p { margin: 0; }
 .primary-button, .secondary-button, .icon-button { display: inline-flex; min-height: 46px; align-items: center; justify-content: center; gap: 9px; border-radius: 6px; padding: 0 18px; font-weight: 700; transition: transform .18s ease, background .18s ease, border-color .18s ease; }
 .primary-button { border: 1px solid var(--forest); background: var(--forest); color: white; }
 .primary-button:hover { background: #08492e; transform: translateY(-1px); }
+.primary-button:disabled { cursor: not-allowed; opacity: .45; transform: none; }
+.primary-button:disabled:hover { background: var(--forest); transform: none; }
 .secondary-button { border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); }
 .secondary-button:hover { border-color: var(--forest); color: var(--forest); }
 .icon-button { width: 46px; padding: 0; border: 1px solid var(--line-strong); background: var(--surface); }

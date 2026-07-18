@@ -6,6 +6,7 @@ import { PublicKey } from "@solana/web3.js";
 import { Check, CircleCheck, Clock3, ExternalLink, FileKey2, Search, ShieldCheck } from "lucide-react";
 import { TeamMark } from "@/components/TeamMark";
 import { accountExplorer, bytesToHex, enumName, readonlyProgram, settlementEvidence, transactionExplorer, type ChallengeAccount, type FixtureAccount, type PredictionAccount, type SettlementEvidence } from "@/lib/solana/edgedesk";
+import { isValidSolanaAddress } from "@/lib/solana/address";
 
 interface Receipt { challenge: ChallengeAccount; fixture: FixtureAccount; challenger: PredictionAccount; invitee: PredictionAccount | null; evidence: SettlementEvidence }
 const teamCode = (name: string) => name.replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase();
@@ -17,6 +18,8 @@ export default function ProofPage() {
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const trimmedAddress = address.trim();
+  const invalidAddress = trimmedAddress.length > 0 && !isValidSolanaAddress(trimmedAddress);
 
   async function inspect(raw = address) {
     setLoading(true); setError(null); setReceipt(null);
@@ -34,7 +37,7 @@ export default function ProofPage() {
   useEffect(() => { const initial = new URLSearchParams(window.location.search).get("challenge"); if (initial) { setAddress(initial); inspect(initial); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <div className="page-shell proof-page">
-    <header className="page-lead reveal"><span className="eyebrow">Integrity Explorer</span><h1>See why a result counts.</h1><p>Start with a challenge address. We&apos;ll show the human result first, then the commitments and TxLINE evidence behind it.</p><div className="proof-search"><Search size={19} /><input value={address} onChange={event => setAddress(event.target.value)} placeholder="Paste a challenge address" /><button onClick={() => inspect()} disabled={loading || address.length < 32} className="primary-button">{loading ? "Checking…" : "Verify"}</button></div>{error ? <div className="form-error">We couldn&apos;t read that challenge: {error}</div> : null}</header>
+    <header className="page-lead reveal"><span className="eyebrow">Integrity Explorer</span><h1>See why a result counts.</h1><p>Start with a challenge address. We&apos;ll show the human result first, then the commitments and TxLINE evidence behind it.</p><div className="proof-search"><Search size={19} /><input value={address} onChange={event => setAddress(event.target.value)} placeholder="Paste a challenge address" aria-invalid={invalidAddress} aria-describedby={invalidAddress ? "proof-address-error" : undefined} /><button onClick={() => inspect()} disabled={loading || !trimmedAddress || invalidAddress} className="primary-button">{loading ? "Checking…" : "Verify"}</button></div>{invalidAddress ? <div id="proof-address-error" className="form-error">Enter a valid Solana challenge address.</div> : error ? <div className="form-error">We couldn&apos;t read that challenge: {error}</div> : null}</header>
     {receipt ? <ReceiptView address={address.trim()} receipt={receipt} /> : <section className="proof-principles reveal reveal-delay-1"><Fact icon={<FileKey2 size={20} />} title="Predictions were locked" body="Each wallet signed its own commitment before the reveal." /><Fact icon={<Clock3 size={20} />} title="The deadline held" body="The program rejects late commitments and reveals." /><Fact icon={<ShieldCheck size={20} />} title="The score was proven" body="TxLINE verifies the match value before reputation changes." /></section>}
   </div>;
 }
