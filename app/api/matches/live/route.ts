@@ -12,7 +12,7 @@ export async function GET() {
   try {
     const matches = (
       await pool.query(
-        `select id, home_team, away_team, competition, status, minute, home_score, away_score
+        `select id, home_team, away_team, competition, status, kickoff, minute, home_score, away_score
          from matches order by kickoff asc nulls last`,
       )
     ).rows;

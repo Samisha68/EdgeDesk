@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { RefreshCw, Trophy } from "lucide-react";
 import { MatchTile } from "@/components/MatchTile";
 import type { Match, OddsPoint } from "@/lib/types";
+import { isChallengeOpen } from "@/lib/match-state";
 
 type LiveMatch = Match & { odds: OddsPoint[] };
 
@@ -30,9 +31,10 @@ export default function MatchesPage() {
   }, []);
 
   const live = useMemo(() => matches.filter(match => match.live || match.status === "ht"), [matches]);
-  const upcoming = useMemo(() => matches.filter(match => match.status === "scheduled"), [matches]);
+  const upcoming = useMemo(() => matches.filter(match => isChallengeOpen(match)), [matches]);
   const finished = useMemo(() => matches.filter(match => match.status === "ft"), [matches]);
-  const primary = live[0] ?? upcoming[0] ?? finished[0];
+  const closed = useMemo(() => matches.filter(match => match.status === "scheduled" && !isChallengeOpen(match)), [matches]);
+  const primary = live[0] ?? upcoming[0] ?? finished[0] ?? closed[0];
   const rest = matches.filter(match => match.id !== primary?.id);
 
   return <div className="page-shell matches-page">
@@ -44,9 +46,9 @@ export default function MatchesPage() {
     {state === "loading" ? <MatchLoading /> : null}
     {state === "error" ? <div className="feed-error"><Trophy size={28} /><div><h3>We lost the match feed</h3><p>{error}. Your on-chain challenges are unaffected.</p></div></div> : null}
 
-    {primary ? <section className="featured-match reveal reveal-delay-1"><div className="section-heading"><div><span className="section-kicker">{primary.live ? "Happening now" : "Next up"}</span><h2>{primary.live ? "The match to watch" : "Start with this fixture"}</h2></div><span className="match-count">{matches.length} fixtures</span></div><MatchTile match={primary} odds={primary.odds} featured /></section> : null}
+    {primary ? <section className="featured-match reveal reveal-delay-1"><div className="section-heading"><div><span className="section-kicker">{primary.live ? "Happening now" : isChallengeOpen(primary) ? "Next up" : "Latest fixture"}</span><h2>{primary.live ? "The match to watch" : isChallengeOpen(primary) ? "Start with this fixture" : "Review the match"}</h2></div><span className="match-count">{matches.length} fixtures</span></div><MatchTile match={primary} odds={primary.odds} featured /></section> : null}
 
-    {rest.length ? <section className="match-list-section reveal reveal-delay-2"><div className="section-heading"><div><span className="section-kicker">Match centre</span><h2>Every fixture</h2></div><div className="fixture-summary">{live.length} live · {upcoming.length} upcoming · {finished.length} finished</div></div><div className="match-grid">{rest.map(match => <MatchTile key={match.id} match={match} odds={match.odds} />)}</div></section> : null}
+    {rest.length ? <section className="match-list-section reveal reveal-delay-2"><div className="section-heading"><div><span className="section-kicker">Match centre</span><h2>Every fixture</h2></div><div className="fixture-summary">{live.length} live · {upcoming.length} upcoming · {finished.length + closed.length} closed</div></div><div className="match-grid">{rest.map(match => <MatchTile key={match.id} match={match} odds={match.odds} />)}</div></section> : null}
     {state === "ready" && !matches.length ? <div className="empty-matchday"><Trophy size={34} /><h2>No fixtures on the board</h2><p>Come back when TxLINE publishes the next World Cup matchday.</p></div> : null}
   </div>;
 }
