@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useConnection } from "@solana/wallet-adapter-react";
+import { ArrowUpRight, Medal, Trophy } from "lucide-react";
 import { readonlyProgram, type ProfileAccount } from "@/lib/solana/edgedesk";
 
 type Row = ProfileAccount & { address: string };
-const compact = (s: string) => `${s.slice(0, 4)}…${s.slice(-4)}`;
+const compact = (value: string) => `${value.slice(0, 4)}…${value.slice(-4)}`;
 
 export default function Leaderboard() {
   const { connection } = useConnection();
@@ -14,26 +15,21 @@ export default function Leaderboard() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => { (async () => { try { const accounts = await (program.account as any).profile.all(); setRows(accounts.map((item: any) => ({ ...item.account, address: item.publicKey.toBase58() })).sort((a: Row, b: Row) => b.reputation.cmp(a.reputation))); } catch (nextError) { setError(nextError instanceof Error ? nextError.message : String(nextError)); } finally { setLoading(false); } })(); }, [program]);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const accounts = await (program.account as any).profile.all();
-        setRows(accounts.map((x: any) => ({ ...x.account, address: x.publicKey.toBase58() })).sort((a: Row, b: Row) => b.reputation.cmp(a.reputation)));
-      } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
-      finally { setLoading(false); }
-    })();
-  }, [program]);
-
-  return <div className="mx-auto max-w-5xl px-4 py-10">
-    <div className="flex flex-wrap items-end justify-between gap-3"><div><div className="pill mb-3">on-chain reputation</div><h1>Prediction standings</h1><p className="mt-2 max-w-2xl text-[14px] text-[var(--muted)]">Correct confidence adds to your score. Wrong confidence subtracts. Every result comes from finalized Solana challenge accounts.</p></div><Link href="/terminal" className="rounded bg-[var(--pitch)] px-4 py-2 text-sm font-semibold text-black">Challenge a friend</Link></div>
-    <div className="mt-7 overflow-x-auto border-y border-[var(--line)]">
-      <table className="w-full text-left text-sm"><thead className="mono text-[10px] text-[var(--muted)]"><tr><th className="p-3">#</th><th className="p-3">Wallet</th><th className="p-3">Reputation</th><th className="p-3">W / L / D</th><th className="p-3">Accuracy</th><th className="p-3">Available</th></tr></thead><tbody className="divide-y divide-[var(--line)]">
-        {rows.map((row, i) => { const total = row.hits + row.misses; const accuracy = total ? Math.round(row.hits / total * 100) : 0; return <tr key={row.address}><td className="p-3 text-[var(--muted)]">{i + 1}</td><td className="p-3"><Link href={`/profile/${row.owner.toBase58()}`} className="mono text-[var(--pitch)]">{compact(row.owner.toBase58())}</Link></td><td className="mono p-3 text-lg">{row.reputation.toString()}</td><td className="mono p-3">{row.wins} / {row.losses} / {row.draws}</td><td className="mono p-3">{accuracy}%</td><td className="mono p-3">{row.availableConfidence}</td></tr>; })}
-        {!loading && rows.length === 0 ? <tr><td colSpan={6} className="p-6 text-center text-[var(--muted)]">No on-chain profiles yet. Create the first challenge.</td></tr> : null}
-      </tbody></table>
-    </div>
-    {loading ? <p className="mt-4 text-sm text-[var(--muted)]">reading Solana accounts…</p> : null}
-    {error ? <p className="mt-4 text-sm text-[var(--down)]">Program unavailable on this cluster: {error}</p> : null}
+  return <div className="page-shell rankings-page">
+    <header className="page-lead reveal"><span className="eyebrow">On-chain reputation</span><h1>The form table.</h1><p>Confidence counts when you&apos;re right and costs when you&apos;re wrong. Every record comes from a completed friend challenge.</p><Link href="/terminal" className="primary-button rankings-cta">Challenge a friend<ArrowUpRight size={17} /></Link></header>
+    {rows.length ? <>
+      <section className="podium reveal reveal-delay-1">{rows.slice(0, 3).map((row, index) => <RankSpot key={row.address} row={row} rank={index + 1} />)}</section>
+      <section className="rankings-list reveal reveal-delay-2"><div className="rankings-list__head"><span>Rank</span><span>Player</span><span>Record</span><span>Accuracy</span><span>Reputation</span></div>{rows.map((row, index) => { const total = row.hits + row.misses; return <Link href={`/profile/${row.owner.toBase58()}`} key={row.address} className="ranking-row"><span className="rank-number">{index + 1}</span><span className="ranking-player"><span className="wallet-avatar">{row.owner.toBase58().slice(0, 2)}</span><b>{compact(row.owner.toBase58())}</b></span><span>{row.wins}-{row.losses}-{row.draws}</span><span>{total ? Math.round(row.hits / total * 100) : 0}%</span><strong>{row.reputation.toString()}</strong><ArrowUpRight size={15} /></Link>; })}</section>
+    </> : null}
+    {loading ? <div className="rankings-loading">Reading the table from Solana…</div> : null}
+    {!loading && !rows.length && !error ? <div className="empty-matchday"><Trophy size={30} /><div><h2>The table is wide open</h2><p>Complete the first friend challenge to take top spot.</p></div></div> : null}
+    {error ? <div className="feed-error"><div><h3>Rankings unavailable</h3><p>{error}</p></div></div> : null}
   </div>;
+}
+
+function RankSpot({ row, rank }: { row: Row; rank: number }) {
+  const total = row.hits + row.misses;
+  return <Link href={`/profile/${row.owner.toBase58()}`} className={`rank-spot rank-spot--${rank}`}><Medal size={20} /><span>#{rank}</span><div className="wallet-avatar">{row.owner.toBase58().slice(0, 2)}</div><strong>{compact(row.owner.toBase58())}</strong><b>{row.reputation.toString()}</b><small>{total ? Math.round(row.hits / total * 100) : 0}% accurate</small></Link>;
 }

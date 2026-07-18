@@ -3,13 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAnchorWallet, useConnection } from "@solana/wallet-adapter-react";
 import { PublicKey } from "@solana/web3.js";
+import { Check, Copy, LockKeyhole, Send, ShieldCheck, UserRoundPlus } from "lucide-react";
 import { WalletButton } from "./WalletButton";
-import {
-  CONFIDENCE_OPTIONS, accountExplorer, createChallenge, fixturePda, programFor, readableProgramError,
-  type PredictionChoice,
-} from "@/lib/solana/edgedesk";
+import { TeamMark } from "./TeamMark";
+import { CONFIDENCE_OPTIONS, accountExplorer, createChallenge, fixturePda, programFor, readableProgramError, type PredictionChoice } from "@/lib/solana/edgedesk";
 
-export function ChallengeComposer({ fixtureId, home, away, participant1IsHome }: { fixtureId: number; home: string; away: string; participant1IsHome: boolean }) {
+export function ChallengeComposer({ fixtureId, home, away, homeCode, awayCode, participant1IsHome }: { fixtureId: number; home: string; away: string; homeCode: string; awayCode: string; participant1IsHome: boolean }) {
   const wallet = useAnchorWallet();
   const { connection } = useConnection();
   const program = useMemo(() => wallet ? programFor(connection, wallet) : null, [connection, wallet]);
@@ -22,11 +21,7 @@ export function ChallengeComposer({ fixtureId, home, away, participant1IsHome }:
   const [error, setError] = useState<string | null>(null);
   const [registered, setRegistered] = useState<boolean | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    connection.getAccountInfo(fixturePda(fixtureId)).then((account) => { if (active) setRegistered(!!account); }).catch(() => { if (active) setRegistered(false); });
-    return () => { active = false; };
-  }, [connection, fixtureId]);
+  useEffect(() => { let active = true; connection.getAccountInfo(fixturePda(fixtureId)).then(account => { if (active) setRegistered(!!account); }).catch(() => { if (active) setRegistered(false); }); return () => { active = false; }; }, [connection, fixtureId]);
 
   async function submit() {
     if (!program || !wallet) return;
@@ -36,45 +31,28 @@ export function ChallengeComposer({ fixtureId, home, away, participant1IsHome }:
       const participant = (participant1IsHome ? team : 1 - team) as 0 | 1;
       const made = await createChallenge({ program, owner: wallet.publicKey, invitee: invitedWallet, fixtureId, team: participant, choice, confidence });
       setResult({ address: made.challenge.toBase58(), backup: made.backup });
-    } catch (e) {
-      setError(readableProgramError(e));
-    } finally { setBusy(false); }
+    } catch (nextError) { setError(readableProgramError(nextError)); }
+    finally { setBusy(false); }
   }
 
-  if (registered === null) return <div className="panel p-4 text-sm text-[var(--muted)]">checking challenge availability…</div>;
-  if (!registered) return <div className="panel p-4"><div className="text-sm font-semibold">Challenges closed</div><p className="mt-1 text-[13px] text-[var(--muted)]">This fixture is not registered as an upcoming match in the EdgeDesk program.</p></div>;
-
-  if (!wallet) {
-    return <div className="panel p-4"><div className="text-sm font-semibold">Challenge a friend</div><p className="mt-1 text-[13px] text-[var(--muted)]">Connect a wallet to make a hidden, immutable prediction.</p><div className="mt-3"><WalletButton /></div></div>;
-  }
+  if (registered === null) return <div className="challenge-composer challenge-composer--loading"><span />Checking challenge availability…</div>;
+  if (!registered) return <div className="challenge-composer challenge-closed"><ShieldCheck size={24} /><h3>Predictions are closed</h3><p>This fixture is not open for new challenges, but you can still follow the match.</p></div>;
+  if (!wallet) return <div className="challenge-composer challenge-connect"><span className="composer-icon"><UserRoundPlus size={23} /></span><span className="section-kicker">Friend challenge</span><h2>Think you know what happens?</h2><p>Connect your wallet, make a hidden prediction, and send it to one friend.</p><WalletButton /><div className="privacy-note"><LockKeyhole size={14} />Your choice stays hidden until both of you commit.</div></div>;
 
   if (result) {
     const share = typeof window === "undefined" ? "" : `${window.location.origin}/challenge/${result.address}`;
-    return <div className="panel p-4">
-      <div className="text-sm font-semibold text-[var(--pitch)]">Challenge committed on Solana</div>
-      <label className="mono mt-3 block text-[11px] text-[var(--muted)]">SHARE LINK</label>
-      <input readOnly value={share} className="mt-1 w-full rounded border border-[var(--border)] bg-[var(--panel-2)] p-2 text-xs" onFocus={(e) => e.currentTarget.select()} />
-      <label className="mono mt-3 block text-[11px] text-[var(--warn)]">REVEAL BACKUP — KEEP THIS</label>
-      <textarea readOnly value={result.backup} className="mt-1 h-20 w-full resize-none rounded border border-[var(--warn)] bg-[var(--panel-2)] p-2 font-mono text-[10px]" onFocus={(e) => e.currentTarget.select()} />
-      <p className="mt-2 text-[12px] text-[var(--muted)]">EdgeDesk cannot recover this backup. You need it if browser storage is cleared.</p>
-      <a href={accountExplorer(result.address)} target="_blank" rel="noreferrer" className="mono mt-3 inline-block text-[11px] text-[var(--pitch)] underline">view commitment on Solana</a>
-    </div>;
+    return <div className="challenge-composer challenge-success"><span className="success-mark"><Check size={24} /></span><span className="section-kicker">Challenge ready</span><h2>Send it to your friend.</h2><p>Your prediction is locked. Their choice will stay hidden until both sides commit.</p><label>Challenge link</label><div className="copy-field"><input readOnly value={share} onFocus={event => event.currentTarget.select()} /><button type="button" title="Copy challenge link" onClick={() => navigator.clipboard.writeText(share)}><Copy size={17} /></button></div><details><summary>Keep a reveal backup</summary><textarea readOnly value={result.backup} onFocus={event => event.currentTarget.select()} /><p>EdgeDesk cannot recover this if browser storage is cleared.</p></details><a href={accountExplorer(result.address)} target="_blank" rel="noreferrer" className="editorial-link">View the commitment on Solana</a></div>;
   }
 
-  return <div className="panel p-4">
-    <div className="text-sm font-semibold">Challenge a friend</div>
-    <p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">Both choices stay hidden until both wallets commit.</p>
-    <label className="mono mt-3 block text-[11px] text-[var(--muted)]">FRIEND&apos;S WALLET</label>
-    <input value={invitee} onChange={(e) => setInvitee(e.target.value)} placeholder="Solana address" className="mt-1 w-full rounded border border-[var(--border)] bg-[var(--panel-2)] p-2 text-sm" />
-    <div className="mt-3 grid grid-cols-2 gap-2">
-      {[home, away].map((name, i) => <button key={name} onClick={() => setTeam(i as 0 | 1)} className={`rounded border p-2 text-sm ${team === i ? "border-[var(--pitch)] bg-[var(--panel-2)]" : "border-[var(--border)]"}`}>{name} to score</button>)}
-    </div>
-    <div className="mt-3 flex gap-2">
-      {(["yes", "no"] as const).map((v) => <button key={v} onClick={() => setChoice(v)} className={`flex-1 rounded border p-2 text-sm uppercase ${choice === v ? "border-[var(--pitch)] text-[var(--pitch)]" : "border-[var(--border)]"}`}>{v}</button>)}
-    </div>
-    <label className="mono mt-3 block text-[11px] text-[var(--muted)]">CONFIDENCE</label>
-    <div className="mt-1 grid grid-cols-4 gap-1">{CONFIDENCE_OPTIONS.map((v) => <button key={v} onClick={() => setConfidence(v)} className={`rounded border py-2 font-mono text-xs ${confidence === v ? "border-[var(--warn)] text-[var(--warn)]" : "border-[var(--border)]"}`}>{v}</button>)}</div>
-    <button disabled={busy || invitee.trim().length < 32} onClick={submit} className="mt-4 w-full rounded-md bg-[var(--pitch)] px-3 py-2 text-sm font-semibold text-black disabled:opacity-40">{busy ? "signing commitment…" : "Commit & create challenge"}</button>
-    {error ? <p className="mt-2 text-[12px] text-[var(--down)]">{error}</p> : null}
+  const teams = [{ name: home, code: homeCode }, { name: away, code: awayCode }];
+  return <div className="challenge-composer">
+    <span className="section-kicker">Friend challenge</span><h2>Make your prediction.</h2><p>Pick a side and decide how much confidence to put behind it.</p>
+    <label htmlFor="friend-wallet">Friend&apos;s wallet</label><div className="address-input"><UserRoundPlus size={17} /><input id="friend-wallet" value={invitee} onChange={event => setInvitee(event.target.value)} placeholder="Paste their Solana address" /></div>
+    <fieldset><legend>Will this team score?</legend><div className="team-choice">{teams.map(({ name, code }, index) => <button type="button" key={name} aria-pressed={team === index} onClick={() => setTeam(index as 0 | 1)}><TeamMark code={code} name={name} /><span>{name}</span>{team === index ? <Check size={16} /> : null}</button>)}</div></fieldset>
+    <fieldset><legend>Your answer</legend><div className="segmented-control">{(["yes", "no"] as const).map(value => <button type="button" key={value} aria-pressed={choice === value} onClick={() => setChoice(value)}>{value === "yes" ? "Yes, they score" : "No, they don't"}</button>)}</div></fieldset>
+    <fieldset><legend>Confidence</legend><div className="confidence-options">{CONFIDENCE_OPTIONS.map(value => <button type="button" key={value} aria-pressed={confidence === value} onClick={() => setConfidence(value)}><strong>{value}</strong><span>{value <= 25 ? "Cautious" : value <= 50 ? "Steady" : value <= 75 ? "Bold" : "All in"}</span></button>)}</div></fieldset>
+    <button disabled={busy || invitee.trim().length < 32} onClick={submit} className="primary-button composer-submit">{busy ? "Locking prediction…" : <>Create challenge<Send size={17} /></>}</button>
+    <div className="privacy-note"><LockKeyhole size={14} />Signed by your wallet. Hidden until both sides commit.</div>
+    {error ? <p className="form-error">{error}</p> : null}
   </div>;
 }

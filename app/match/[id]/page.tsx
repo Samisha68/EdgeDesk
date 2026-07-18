@@ -3,115 +3,66 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { ArrowLeft, Clock3, ShieldCheck } from "lucide-react";
 import { OddsChart } from "@/components/OddsChart";
 import { ChallengeComposer } from "@/components/ChallengeComposer";
-import { clockLabel } from "@/lib/format";
-import type { OddsPoint, MatchEvent } from "@/lib/types";
+import { TeamMark } from "@/components/TeamMark";
+import type { OddsPoint, MatchEvent, Match as MatchType } from "@/lib/types";
 
-interface Match {
-  id: string; home: string; away: string; homeCode: string; awayCode: string;
-  competition: string; status: string; minute: number; homeScore: number; awayScore: number; live: boolean;
-  participant1IsHome: boolean;
-}
-interface Call {
-  id: string; makerLabel: string; claim: string;
-  settleState: "pending" | "hit" | "miss" | "void"; onChainValue: number | null; proofPda: string | null;
-}
-interface Detail { match: Match | null; odds: OddsPoint[]; events: MatchEvent[]; calls: Call[]; }
+interface Match extends MatchType { participant1IsHome: boolean }
+interface Detail { match: Match | null; odds: OddsPoint[]; events: MatchEvent[]; calls: unknown[]; error?: string }
 
+const eventIcon: Record<string, string> = { goal: "⚽", red_card: "▮", yellow: "▮", penalty: "◎", sub: "↕", var: "VAR", kickoff: "●", ht: "Ⅱ", ft: "■" };
 
 export default function MatchDetail() {
   const { id } = useParams<{ id: string }>();
-  const [d, setD] = useState<Detail | null>(null);
+  const [detail, setDetail] = useState<Detail | null>(null);
   const [loading, setLoading] = useState(true);
-
   const load = useCallback(async () => {
-    try {
-      const r = await fetch(`/api/matches/${id}`, { cache: "no-store" });
-      setD(await r.json());
-    } catch {
-      setD({ match: null, odds: [], events: [], calls: [] });
-    } finally {
-      setLoading(false);
-    }
+    try { const response = await fetch(`/api/matches/${id}`, { cache: "no-store" }); setDetail(await response.json()); }
+    catch { setDetail({ match: null, odds: [], events: [], calls: [] }); }
+    finally { setLoading(false); }
   }, [id]);
-
   useEffect(() => { load(); }, [load]);
 
-  const back = (
-    <Link href="/terminal" className="mono text-[12px] text-[var(--muted)] hover:text-[var(--text)]">
-      ← back to the desk
-    </Link>
-  );
+  if (loading) return <div className="page-shell"><div className="match-detail-loading"><span /><span /></div></div>;
+  if (!detail?.match) return <div className="page-shell"><Link href="/terminal" className="back-link"><ArrowLeft size={16} />Matches</Link><div className="empty-matchday"><div><h2>Match not available</h2><p>The live feed does not have this fixture right now.</p></div></div></div>;
 
-  if (loading) return <div className="px-4 py-6">{back}<p className="mt-4 text-[var(--muted)]">loading…</p></div>;
-  if (!d?.match) {
-    return (
-      <div className="px-4 py-6">
-        {back}
-        <h2 className="mt-4">Match not found</h2>
-        <p className="mt-2 text-[14px] text-[var(--muted)]">
-          This match isn&apos;t in the live feed right now. Head back to the desk to see what&apos;s on.
-        </p>
-      </div>
-    );
-  }
+  const match = detail.match;
+  const scheduled = match.status === "scheduled";
+  const status = match.live ? `${match.minute || 1}' live` : match.status === "ft" ? "Full-time" : match.status === "ht" ? "Half-time" : match.kickoff ? new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(new Date(match.kickoff)) : "Upcoming";
 
-  const m = d.match;
-  return (
-    <div className="px-4 py-6">
-      {back}
-      <div className="mt-2 flex items-center justify-between">
-        <div>
-          <div className="text-[11px] text-[var(--muted)]">{m.competition}</div>
-          <h2>
-            {m.home} <span className="mono text-[var(--muted)]">{m.homeScore}:{m.awayScore}</span> {m.away}
-          </h2>
+  return <div className="match-detail-page">
+    <div className="page-shell match-detail-shell">
+      <Link href="/terminal" className="back-link"><ArrowLeft size={16} />All matches</Link>
+      <section className="score-stage reveal">
+        <div className="score-stage__meta"><span>{match.competition}</span><span className={match.live ? "score-stage__live" : ""}>{match.live ? <span className="live-dot" /> : <Clock3 size={14} />}{status}</span></div>
+        <div className="score-stage__teams">
+          <div className="score-team"><TeamMark code={match.homeCode} name={match.home} large /><h1>{match.home}</h1><span>{match.homeCode}</span></div>
+          <div className="score-stage__score">{scheduled ? <span>vs</span> : <><strong>{match.homeScore}</strong><i>:</i><strong>{match.awayScore}</strong></>}</div>
+          <div className="score-team score-team--away"><TeamMark code={match.awayCode} name={match.away} large /><h1>{match.away}</h1><span>{match.awayCode}</span></div>
         </div>
-        <span className="mono flex items-center gap-2 text-sm">
-          {m.live ? <span className="live-dot" /> : null}
-          {clockLabel(m.minute, m.status)}
-        </span>
-      </div>
+        <div className="score-stage__trust"><ShieldCheck size={15} />Official match state from TxLINE</div>
+      </section>
 
-      <div className="mt-4 grid gap-5 lg:grid-cols-[1fr_340px]">
-        <section className="space-y-4">
-          <OddsChart points={d.odds} events={d.events} />
-          <div className="flex gap-4 text-[11px] text-[var(--muted)]">
-            <span><span style={{ color: "var(--up)" }}>●</span> {m.homeCode} win</span>
-            <span><span style={{ color: "var(--muted)" }}>●</span> draw</span>
-            <span><span style={{ color: "var(--accent)" }}>●</span> {m.awayCode} win</span>
-          </div>
-          <p className="text-[13px] leading-relaxed text-[var(--muted)]">
-            Each line is a side&apos;s chance of winning over time. When something happens on the pitch,
-            the market moves — and you can see it here.
-          </p>
+      <div className="match-story-grid">
+        <div className="match-story">
+          <section className="match-section reveal reveal-delay-1">
+            <div className="section-heading"><div><span className="section-kicker">Match outlook</span><h2>How the game is leaning</h2></div><span className="fixture-summary">Updates as the match moves</span></div>
+            <OddsChart points={detail.odds} events={detail.events} />
+            <div className="chart-legend"><span><i className="legend-home" />{match.home}</span><span><i className="legend-draw" />Draw</span><span><i className="legend-away" />{match.away}</span></div>
+          </section>
 
-          <div>
-            <div className="mono mb-2 text-[11px] text-[var(--muted)]">MATCH EVENTS</div>
-            <div className="panel divide-y divide-[var(--line)]">
-              {d.events.length === 0 ? (
-                <div className="p-3 text-[13px] text-[var(--muted)]">No events yet — kick-off is coming.</div>
-              ) : (
-                d.events.map((e) => (
-                  <div key={e.id} className="flex items-center gap-3 p-2.5 text-[13px]">
-                    <span className="mono w-8 text-[var(--muted)]">{e.minute}&apos;</span>
-                    <span className="capitalize">{String(e.type).replace("_", " ")}</span>
-                    {e.detail ? <span className="text-[var(--muted)]">— {e.detail}</span> : null}
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </section>
+          <section className="match-section section-rule reveal reveal-delay-2">
+            <span className="section-kicker">Match story</span><h2 className="event-heading">What happened</h2>
+            {detail.events.length ? <div className="event-timeline">{detail.events.map(event => <div className="event-row" key={event.id}><span className={`event-icon event-icon--${event.type}`}>{eventIcon[event.type] ?? "·"}</span><strong>{event.minute}&apos;</strong><div><b>{String(event.type).replace("_", " ")}</b>{event.detail ? <span>{event.detail}</span> : null}</div></div>)}</div> : <div className="story-empty"><Clock3 size={22} /><div><strong>The story starts at kickoff</strong><p>Goals, cards, and major moments will appear here.</p></div></div>}
+          </section>
+        </div>
 
-        <aside>
-          <div className="mb-3">
-            <ChallengeComposer fixtureId={Number(m.id)} home={m.home} away={m.away} participant1IsHome={m.participant1IsHome} />
-          </div>
-          <p className="text-[12px] leading-relaxed text-[var(--muted)]">Your choice and confidence are committed by wallet signature. Share the resulting link with exactly one friend.</p>
+        <aside className="challenge-aside" id="challenge">
+          <ChallengeComposer fixtureId={Number(match.id)} home={match.home} away={match.away} homeCode={match.homeCode} awayCode={match.awayCode} participant1IsHome={match.participant1IsHome} />
         </aside>
       </div>
     </div>
-  );
+  </div>;
 }

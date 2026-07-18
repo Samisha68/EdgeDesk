@@ -12,7 +12,7 @@ export async function GET() {
   try {
     const matches = (
       await pool.query(
-        `select id, home_team, away_team, competition, status, minute, home_score, away_score
+        `select id, home_team, away_team, competition, status, kickoff, minute, home_score, away_score
          from matches order by kickoff asc nulls last`,
       )
     ).rows;
@@ -42,6 +42,7 @@ export async function GET() {
         homeScore: m.home_score ?? 0,
         awayScore: m.away_score ?? 0,
         live: m.status === "live",
+        kickoff: m.kickoff ? new Date(m.kickoff).toISOString() : undefined,
         odds: odds.map((o) => ({
           t: Number(o.t),
           minute: o.minute ?? 0,

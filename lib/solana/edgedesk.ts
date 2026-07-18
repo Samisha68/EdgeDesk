@@ -6,6 +6,7 @@ import idl from "./edgedesk-idl.json";
 export const PROGRAM_ID = new PublicKey("2GbTP6bVAPVZt7EUu5doNtZhBjcdNJEzWBRtzoujwezR");
 export const CONFIDENCE_OPTIONS = [25, 50, 75, 100] as const;
 const DOMAIN = new TextEncoder().encode("EDGEDESK_PREDICTION_V1");
+const BLOCKHASH_ERROR = /blockhash.*(?:invalid|not found|expired|cannot be validated)|BlockhashNotFound|TransactionExpiredBlockheightExceededError/i;
 
 export type PredictionChoice = "yes" | "no";
 export type ChallengeStatus = "open" | "committed" | "revealed" | "settling" | "finalized" | "cancelled" | "expired";
@@ -173,11 +174,55 @@ export function enumName(value: Record<string, unknown> | undefined): string {
   return value ? Object.keys(value)[0] ?? "unknown" : "unknown";
 }
 
+function errorText(error: unknown): string {
+  if (error instanceof Error) return `${error.name}: ${error.message}`;
+  if (typeof error === "string") return error;
+  try { return JSON.stringify(error); } catch { return String(error); }
+}
+
+export function isBlockhashError(error: unknown): boolean {
+  return BLOCKHASH_ERROR.test(errorText(error));
+}
+
+async function landedSignature(program: Program, address: PublicKey): Promise<string | null> {
+  const connection = program.provider.connection;
+  const account = await connection.getAccountInfo(address, "confirmed").catch(() => null);
+  if (!account) return null;
+  const signatures = await connection.getSignaturesForAddress(address, { limit: 1 }, "confirmed").catch(() => []);
+  return signatures[0]?.signature ?? null;
+}
+
+async function sendCreatingAccount(
+  program: Program,
+  createdAccount: PublicKey,
+  send: () => Promise<string>,
+): Promise<string> {
+  try {
+    return await send();
+  } catch (error) {
+    const landed = await landedSignature(program, createdAccount);
+    if (landed) return landed;
+    if (!isBlockhashError(error)) throw error;
+
+    // Rebuild and re-sign with a blockhash from the RPC's current bank.
+    await program.provider.connection.getLatestBlockhash("confirmed");
+    try {
+      return await send();
+    } catch (retryError) {
+      const retryLanded = await landedSignature(program, createdAccount);
+      if (retryLanded) return retryLanded;
+      throw retryError;
+    }
+  }
+}
+
 export async function ensureProfile(program: Program, owner: PublicKey): Promise<PublicKey> {
   const profile = profilePda(owner);
   const existing = await (program.account as any).profile.fetchNullable(profile);
   if (!existing) {
-    await program.methods.createProfile().accounts({ profile, owner, systemProgram: SystemProgram.programId }).rpc();
+    await sendCreatingAccount(program, profile, () =>
+      program.methods.createProfile().accounts({ profile, owner, systemProgram: SystemProgram.programId }).rpc(),
+    );
   }
   return profile;
 }
@@ -204,10 +249,12 @@ export async function createChallenge(args: {
   };
   saveRevealSecret(secret);
   try {
-    const signature = await args.program.methods
-      .createChallenge(nonce, args.team, commitment, args.confidence)
-      .accounts({ challenger: args.owner, invitee: args.invitee, fixture, challengerProfile: profile, challenge, prediction, systemProgram: SystemProgram.programId })
-      .rpc();
+    const signature = await sendCreatingAccount(args.program, challenge, () =>
+      args.program.methods
+        .createChallenge(nonce, args.team, commitment, args.confidence)
+        .accounts({ challenger: args.owner, invitee: args.invitee, fixture, challengerProfile: profile, challenge, prediction, systemProgram: SystemProgram.programId })
+        .rpc(),
+    );
     return { challenge, signature, backup: encodeSecret(secret) };
   } catch (error) {
     localStorage.removeItem(secretKey(challenge, args.owner));
@@ -228,9 +275,11 @@ export async function acceptChallenge(args: {
   };
   saveRevealSecret(secret);
   try {
-    const signature = await args.program.methods.acceptChallenge(commitment, args.confidence)
-      .accounts({ invitee: args.owner, challenge: args.challenge, inviteeProfile: profile, prediction, systemProgram: SystemProgram.programId })
-      .rpc();
+    const signature = await sendCreatingAccount(args.program, prediction, () =>
+      args.program.methods.acceptChallenge(commitment, args.confidence)
+        .accounts({ invitee: args.owner, challenge: args.challenge, inviteeProfile: profile, prediction, systemProgram: SystemProgram.programId })
+        .rpc(),
+    );
     return { signature, backup: encodeSecret(secret) };
   } catch (error) {
     localStorage.removeItem(secretKey(args.challenge, args.owner));
@@ -310,8 +359,9 @@ export async function expireChallenge(program: Program, challenge: PublicKey): P
 }
 
 export function readableProgramError(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
+  const message = errorText(error);
   if (/User rejected|rejected the request/i.test(message)) return "Signature rejected. No on-chain state changed.";
+  if (isBlockhashError(error)) return "Solana could not validate a fresh blockhash after retrying. No challenge was created; please try once more.";
   if (/insufficient funds/i.test(message)) return "This wallet needs devnet SOL to pay the transaction fee.";
   if (/Reveal secret not found|InvalidReveal|reveal does not match/i.test(message)) return "The reveal backup does not match this wallet and challenge.";
   if (/ChallengeClosed|RevealClosed|deadline|kickoff/i.test(message)) return "The kickoff deadline has passed. Expire the challenge to release confidence.";

@@ -1,63 +1,61 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Fraunces } from "next/font/google";
+import { Fraunces, Instrument_Sans } from "next/font/google";
+import { Bot, ChartNoAxesColumnIncreasing, CircleCheck, Trophy } from "lucide-react";
 import "./globals.css";
 import { Providers } from "./providers";
 import { WalletButton } from "@/components/WalletButton";
 
-// Editorial serif for display headings (benji-derived), with system-serif fallback.
 const display = Fraunces({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "900"],
-  style: ["normal", "italic"],
+  weight: ["500", "600", "700", "900"],
   variable: "--font-display",
   display: "swap",
 });
 
+const sans = Instrument_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "EdgeDesk — verifiable football trading terminal",
-  description:
-    "Challenge friends with hidden World Cup predictions, settled by TxLINE proof on Solana.",
+  title: "EdgeDesk | World Cup friend challenges",
+  description: "Make hidden World Cup predictions with friends and build a record verified by TxLINE on Solana.",
 };
 
-function TopBar() {
-  return (
-    <header className="sticky top-0 z-20 flex items-center justify-between border-b border-[var(--border)] bg-[var(--bg)]/90 px-4 py-2 backdrop-blur">
-      <div className="flex items-center gap-6">
-        <Link href="/" className="mono text-sm font-bold tracking-tight">
-          <span className="text-[var(--accent)]">EDGE</span>DESK
+const nav = [
+  { href: "/terminal", label: "Matches", icon: Trophy },
+  { href: "/leaderboard", label: "Rankings", icon: ChartNoAxesColumnIncreasing },
+  { href: "/proof", label: "Verify", icon: CircleCheck },
+  { href: "/agent", label: "Agent", icon: Bot },
+];
+
+function AppHeader() {
+  return <>
+    <header className="app-header">
+      <div className="app-header__inner">
+        <Link href="/terminal" className="wordmark" aria-label="EdgeDesk matches">
+          <span className="wordmark__mark">E</span><span>EdgeDesk</span>
         </Link>
-        <nav className="hidden gap-4 text-[13px] text-[var(--muted)] sm:flex">
-          <Link href="/terminal" className="hover:text-[var(--text)]">Terminal</Link>
-          <Link href="/agent" className="hover:text-[var(--text)]">Agent</Link>
-          <Link href="/proof" className="hover:text-[var(--text)]">Proof</Link>
-          <Link href="/leaderboard" className="hover:text-[var(--text)]">Leaderboard</Link>
+        <nav className="desktop-nav" aria-label="Primary navigation">
+          {nav.map(({ href, label }) => <Link key={href} href={href}>{label}</Link>)}
         </nav>
-      </div>
-      <div className="flex items-center gap-3">
-        <span className="pill mono text-[var(--muted)]" title="Solana network">
-          <span className="h-2 w-2 rounded-full" style={{ background: "var(--up)" }} />
-          devnet
-        </span>
-        <WalletButton />
+        <div className="header-actions">
+          <span className="network-state"><span />Devnet</span>
+          <WalletButton />
+        </div>
       </div>
     </header>
-  );
+    <nav className="mobile-nav" aria-label="Mobile navigation">
+      {nav.slice(0, 3).map(({ href, label, icon: Icon }) => <Link key={href} href={href}><Icon size={19} strokeWidth={2} /><span>{label}</span></Link>)}
+    </nav>
+  </>;
 }
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <html lang="en" className={display.variable}>
-      <body>
-        <Providers>
-          <TopBar />
-          <main>{children}</main>
-        </Providers>
-      </body>
-    </html>
-  );
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return <html lang="en" className={`${display.variable} ${sans.variable}`}>
+    <body><Providers><AppHeader /><main>{children}</main></Providers></body>
+  </html>;
 }

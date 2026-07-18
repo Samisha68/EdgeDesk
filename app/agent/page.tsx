@@ -1,118 +1,26 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { SettleChip } from "@/components/StatusChip";
+import { Activity, Bot, CircleCheck, Eye, Search } from "lucide-react";
 
-interface Pred {
-  id: string; isAlgo: boolean; match: string; claim: string;
-  settleState: "pending" | "hit" | "miss" | "void";
-  onChainValue: number | null; proofPda: string | null;
-}
-interface Row { is_algo: boolean; calls: number; hits: number; misses: number; pending: number; }
-
-const acctUrl = (pda: string) => `https://explorer.solana.com/address/${pda}?cluster=devnet`;
-const rate = (h: number, m: number) => (h + m === 0 ? "—" : `${Math.round((h / (h + m)) * 100)}%`);
-
-const STEPS = [
-  { n: 1, title: "Watch", body: "Follows every live World Cup match and its odds." },
-  { n: 2, title: "Spot", body: "Notices when the market moves — a jump after a goal, a late stall." },
-  { n: 3, title: "Call", body: "Makes a plain prediction and writes it down, timestamped." },
-  { n: 4, title: "Prove", body: "When the match ends, the blockchain settles it. Won or lost, no arguing." },
-];
-
-function Stat({ label, value, color }: { label: string; value: string; color?: string }) {
-  return (
-    <div className="panel p-4">
-      <div className="mono text-[11px] text-[var(--muted)]">{label}</div>
-      <div className="mono mt-1 text-lg font-bold" style={{ color: color ?? "var(--text)" }}>{value}</div>
-    </div>
-  );
-}
+interface Pred { id: string; isAlgo: boolean; match: string; claim: string; settleState: "pending" | "hit" | "miss" | "void"; onChainValue: number | null; proofPda: string | null }
+interface Row { is_algo: boolean; calls: number; hits: number; misses: number; pending: number }
+const rate = (hits: number, misses: number) => hits + misses === 0 ? "—" : `${Math.round(hits / (hits + misses) * 100)}%`;
+const acctUrl = (address: string) => `https://explorer.solana.com/address/${address}?cluster=devnet`;
 
 export default function AgentPage() {
   const [calls, setCalls] = useState<Pred[]>([]);
   const [row, setRow] = useState<Row | null>(null);
-
-  useEffect(() => {
-    (async () => {
-      const [pr, lb] = await Promise.all([
-        fetch("/api/predictions", { cache: "no-store" }).then((r) => r.json()),
-        fetch("/api/leaderboard", { cache: "no-store" }).then((r) => r.json()),
-      ]);
-      setCalls((pr.predictions ?? []).filter((p: Pred) => p.isAlgo));
-      setRow((lb.rows ?? []).find((r: Row) => r.is_algo) ?? null);
-    })();
-  }, []);
-
+  useEffect(() => { (async () => { const [predictions, leaderboard] = await Promise.all([fetch("/api/predictions", { cache: "no-store" }).then(response => response.json()), fetch("/api/leaderboard", { cache: "no-store" }).then(response => response.json())]); setCalls((predictions.predictions ?? []).filter((prediction: Pred) => prediction.isAlgo)); setRow((leaderboard.rows ?? []).find((item: Row) => item.is_algo) ?? null); })(); }, []);
   const settled = row ? row.hits + row.misses : 0;
 
-  return (
-    <div className="mx-auto max-w-4xl px-4 py-10">
-      <div className="flex items-center gap-3">
-        <h1>The Edge engine</h1>
-        <span className="pill" style={{ color: "var(--pitch)", borderColor: "var(--pitch)" }}>
-          <span className="live-dot" /> running
-        </span>
-      </div>
-      <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[var(--muted)]">
-        An automated caller that watches World Cup matches and makes predictions on its own —
-        each one settled by on-chain proof, exactly like a call you&apos;d make yourself. It can&apos;t
-        quietly drop the ones it gets wrong; every result is on the blockchain.
-      </p>
-
-      {/* how it works */}
-      <div className="mt-8 grid gap-3 sm:grid-cols-4">
-        {STEPS.map((s) => (
-          <div key={s.n} className="panel p-4">
-            <div className="mono text-[var(--pitch)]">0{s.n}</div>
-            <div className="mt-1.5 text-sm font-semibold">{s.title}</div>
-            <div className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">{s.body}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* real record */}
-      <div className="mt-8 mb-2 flex items-baseline justify-between">
-        <h2>Its record</h2>
-        <span className="mono text-[11px] text-[var(--muted)]">settled by proof — not its word</span>
-      </div>
-      <div className="grid grid-cols-3 gap-3">
-        <Stat label="CALLS MADE" value={String(row?.calls ?? 0)} />
-        <Stat label="HIT RATE" value={rate(row?.hits ?? 0, row?.misses ?? 0)} color="var(--pitch)" />
-        <Stat label="PROVEN ON-CHAIN" value={String(settled)} color="var(--pitch)" />
-      </div>
-
-      <div className="mono mt-8 mb-2 text-[11px] text-[var(--muted)]">RECENT CALLS</div>
-      <div className="space-y-2">
-        {calls.length === 0 ? (
-          <div className="panel p-4 text-[13px] text-[var(--muted)]">No calls yet.</div>
-        ) : (
-          calls.map((p) => (
-            <div key={p.id} className="panel flex items-center justify-between gap-3 p-3">
-              <div>
-                <div className="text-[14px]">{p.claim}</div>
-                <div className="mono mt-0.5 text-[11px] text-[var(--muted)]">
-                  {p.match}
-                  {p.onChainValue !== null ? ` · final result: ${p.onChainValue}` : ""}
-                </div>
-              </div>
-              <div className="flex shrink-0 items-center gap-2">
-                {p.proofPda ? (
-                  <a href={acctUrl(p.proofPda)} target="_blank" rel="noreferrer" className="mono text-[11px] text-[var(--pitch)] underline decoration-dotted">
-                    verified on Solana ↗
-                  </a>
-                ) : null}
-                <SettleChip state={p.settleState} />
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-
-      <p className="mono mt-8 text-[12px] leading-relaxed text-[var(--muted)]">
-        Today the engine&apos;s calls are seeded for the demo; live auto-calling during matches is the
-        next build. The settlement is already real — every result above was proven on Solana devnet.
-      </p>
-    </div>
-  );
+  return <div className="page-shell agent-page">
+    <header className="page-lead reveal"><span className="eyebrow">EdgeDesk agent</span><h1>A second set of eyes on every match.</h1><p>The agent watches match movement and records its predictions publicly. It cannot quietly delete the ones it gets wrong.</p><span className="agent-live"><span className="live-dot" />Watching World Cup fixtures</span></header>
+    <section className="agent-story reveal reveal-delay-1"><div className="agent-portrait"><Bot size={54} /><span><Activity size={16} />Live observer</span></div><div className="agent-steps"><Step icon={<Eye size={20} />} n="01" title="Watches" body="Follows match events and how the outlook moves." /><Step icon={<Search size={20} />} n="02" title="Spots" body="Finds sharp changes after goals, cards, and late pressure." /><Step icon={<CircleCheck size={20} />} n="03" title="Keeps score" body="Every prediction stays visible after the final whistle." /></div></section>
+    <section className="agent-record reveal reveal-delay-2"><div className="section-heading"><div><span className="section-kicker">Public record</span><h2>No selective memory.</h2></div></div><div className="record-strip"><Record label="Predictions" value={String(row?.calls ?? 0)} /><Record label="Hit rate" value={rate(row?.hits ?? 0, row?.misses ?? 0)} /><Record label="Verified" value={String(settled)} /></div><div className="agent-calls"><span className="section-kicker">Recent predictions</span>{calls.length ? calls.map(call => <article key={call.id}><div><strong>{call.claim}</strong><span>{call.match}{call.onChainValue !== null ? ` · final value ${call.onChainValue}` : ""}</span></div><span className={`state-badge ${call.settleState === "hit" ? "state-badge--verified" : call.settleState === "miss" ? "state-badge--live" : "state-badge--pending"}`}>{call.settleState}</span>{call.proofPda ? <a href={acctUrl(call.proofPda)} target="_blank" rel="noreferrer">Verify</a> : null}</article>) : <div className="story-empty"><div><strong>No agent predictions yet</strong><p>The record will appear as the agent makes calls.</p></div></div>}</div></section>
+    <p className="agent-note">Agent predictions are a supporting demo surface. Friend challenges are the primary EdgeDesk experience.</p>
+  </div>;
 }
+
+function Step({ icon, n, title, body }: { icon: React.ReactNode; n: string; title: string; body: string }) { return <div><span>{icon}{n}</span><h3>{title}</h3><p>{body}</p></div>; }
+function Record({ label, value }: { label: string; value: string }) { return <div><span>{label}</span><strong>{value}</strong></div>; }
