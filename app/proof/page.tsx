@@ -3,19 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useConnection } from "@solana/wallet-adapter-react";
 import { PublicKey } from "@solana/web3.js";
-import {
-  accountExplorer, bytesToHex, enumName, readonlyProgram, settlementEvidence, transactionExplorer,
-  type ChallengeAccount, type FixtureAccount, type PredictionAccount,
-  type SettlementEvidence,
-} from "@/lib/solana/edgedesk";
+import { Check, CircleCheck, Clock3, ExternalLink, FileKey2, Search, ShieldCheck } from "lucide-react";
+import { TeamMark } from "@/components/TeamMark";
+import { accountExplorer, bytesToHex, enumName, readonlyProgram, settlementEvidence, transactionExplorer, type ChallengeAccount, type FixtureAccount, type PredictionAccount, type SettlementEvidence } from "@/lib/solana/edgedesk";
 
-interface Receipt {
-  challenge: ChallengeAccount;
-  fixture: FixtureAccount;
-  challenger: PredictionAccount;
-  invitee: PredictionAccount | null;
-  evidence: SettlementEvidence;
-}
+interface Receipt { challenge: ChallengeAccount; fixture: FixtureAccount; challenger: PredictionAccount; invitee: PredictionAccount | null; evidence: SettlementEvidence }
+const teamCode = (name: string) => name.replace(/[^A-Za-z]/g, "").slice(0, 3).toUpperCase();
 
 export default function ProofPage() {
   const { connection } = useConnection();
@@ -35,40 +28,39 @@ export default function ProofPage() {
       const invitee = challenge.inviteePrediction.equals(PublicKey.default) ? null : await (program.account as any).prediction.fetch(challenge.inviteePrediction) as PredictionAccount;
       const evidence = await settlementEvidence(connection, key);
       setReceipt({ challenge, fixture, challenger, invitee, evidence });
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    } catch (nextError) { setError(nextError instanceof Error ? nextError.message : String(nextError)); }
     finally { setLoading(false); }
   }
+  useEffect(() => { const initial = new URLSearchParams(window.location.search).get("challenge"); if (initial) { setAddress(initial); inspect(initial); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    const initial = new URLSearchParams(window.location.search).get("challenge");
-    if (initial) { setAddress(initial); inspect(initial); }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  return <div className="mx-auto max-w-4xl px-4 py-10">
-    <div className="pill mb-4">Integrity Explorer</div>
-    <h1>Verify the complete prediction record.</h1>
-    <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-[var(--muted)]">Inspect who committed, when they committed, what they revealed, and whether TxLINE settlement finalized their reputation. The commitment exists before kickoff and cannot be edited by EdgeDesk.</p>
-    <div className="mt-7 flex gap-2"><input value={address} onChange={e => setAddress(e.target.value)} placeholder="Challenge account address" className="min-w-0 flex-1 rounded border border-[var(--border)] bg-[var(--panel-2)] px-3 py-2 text-sm" /><button onClick={() => inspect()} disabled={loading || address.length < 32} className="rounded bg-[var(--pitch)] px-4 py-2 text-sm font-semibold text-black disabled:opacity-40">{loading ? "checking…" : "Inspect"}</button></div>
-    {error ? <p className="mt-4 text-sm text-[var(--down)]">Could not read that challenge: {error}</p> : null}
-    {receipt ? <ReceiptView address={address.trim()} receipt={receipt} /> : null}
-    <section className="mt-10 border-t border-[var(--line)] pt-6"><h2 className="text-xl">What Solana proves</h2><div className="mt-4 grid gap-4 sm:grid-cols-3"><Fact n="1" title="Authorship" body="Each commitment requires its owner wallet signature." /><Fact n="2" title="Timing" body="The program rejects commitments and reveals after kickoff." /><Fact n="3" title="Outcome" body="Final status is written only after TxLINE verification returns through CPI." /></div><p className="mono mt-6 text-[11px] text-[var(--muted)]">If the TxLINE CPI gate is not available on the deployed cluster, predictions remain PENDING. EdgeDesk has no admin settlement override.</p></section>
+  return <div className="page-shell proof-page">
+    <header className="page-lead reveal"><span className="eyebrow">Integrity Explorer</span><h1>See why a result counts.</h1><p>Start with a challenge address. We&apos;ll show the human result first, then the commitments and TxLINE evidence behind it.</p><div className="proof-search"><Search size={19} /><input value={address} onChange={event => setAddress(event.target.value)} placeholder="Paste a challenge address" /><button onClick={() => inspect()} disabled={loading || address.length < 32} className="primary-button">{loading ? "Checking…" : "Verify"}</button></div>{error ? <div className="form-error">We couldn&apos;t read that challenge: {error}</div> : null}</header>
+    {receipt ? <ReceiptView address={address.trim()} receipt={receipt} /> : <section className="proof-principles reveal reveal-delay-1"><Fact icon={<FileKey2 size={20} />} title="Predictions were locked" body="Each wallet signed its own commitment before the reveal." /><Fact icon={<Clock3 size={20} />} title="The deadline held" body="The program rejects late commitments and reveals." /><Fact icon={<ShieldCheck size={20} />} title="The score was proven" body="TxLINE verifies the match value before reputation changes." /></section>}
   </div>;
 }
 
 function ReceiptView({ address, receipt }: { address: string; receipt: Receipt }) {
   const status = enumName(receipt.challenge.status);
   const team = receipt.challenge.team === 0 ? receipt.fixture.participantOneTeam : receipt.fixture.participantTwoTeam;
-  return <section className="mt-7 border-y border-[var(--line)] py-6"><div className="flex flex-wrap items-center justify-between gap-2"><div><div className="mono text-[10px] text-[var(--muted)]">PROPOSITION</div><h2 className="mt-1 text-xl">Will {team} score?</h2><p className="mono mt-1 text-[10px] text-[var(--muted)]">TxLINE participant score {receipt.challenge.team + 1} · full match · greater than 0</p></div><span className="pill" style={{ color: status === "finalized" ? "var(--pitch)" : "var(--warn)" }}>{status}</span></div><div className="mt-5 grid gap-3 sm:grid-cols-2"><PredictionReceipt label="CHALLENGER" prediction={receipt.challenger} visible={status !== "open" && status !== "committed"} /><PredictionReceipt label="INVITED FRIEND" prediction={receipt.invitee} visible={status !== "open" && status !== "committed"} /></div><Evidence evidence={receipt.evidence} /><div className="mono mt-4 break-all text-[10px] text-[var(--muted)]">fixture {receipt.fixture.fixtureId.toString()} · kickoff {new Date(receipt.fixture.kickoff.toNumber() * 1000).toLocaleString()} · <a href={accountExplorer(address)} target="_blank" rel="noreferrer" className="text-[var(--pitch)] underline">Solana account</a></div></section>;
+  const finalized = status === "finalized";
+  return <section className="proof-receipt reveal">
+    <div className="proof-result"><div className="proof-result__mark">{finalized ? <CircleCheck size={28} /> : <Clock3 size={28} />}</div><div><span className="section-kicker">{finalized ? "Verified challenge" : "Challenge in progress"}</span><h2>Will {team} score?</h2><p>{finalized ? "The result and reputation update are final on Solana." : "The commitments are final. Match verification is still pending."}</p></div><span className={`state-badge ${finalized ? "state-badge--verified" : "state-badge--pending"}`}>{status}</span></div>
+    <div className="proof-match"><div><TeamMark code={teamCode(receipt.fixture.participantOneTeam)} name={receipt.fixture.participantOneTeam} /><strong>{receipt.fixture.participantOneTeam}</strong></div><i>vs</i><div><TeamMark code={teamCode(receipt.fixture.participantTwoTeam)} name={receipt.fixture.participantTwoTeam} /><strong>{receipt.fixture.participantTwoTeam}</strong></div></div>
+    <div className="proof-predictions"><PredictionReceipt label="Challenger" prediction={receipt.challenger} visible={status !== "open" && status !== "committed"} /><PredictionReceipt label="Invited friend" prediction={receipt.invitee} visible={status !== "open" && status !== "committed"} /></div>
+    <Evidence evidence={receipt.evidence} />
+    <details className="technical-evidence"><summary>Technical evidence</summary><div className="technical-grid"><EvidenceRow label="Challenge" value={address} href={accountExplorer(address)} /><EvidenceRow label="Fixture" value={receipt.fixture.fixtureId.toString()} /><EvidenceRow label="Predicate" value={`participant score ${receipt.challenge.team + 1} · full match · greater than 0`} /><EvidenceRow label="Kickoff" value={new Date(receipt.fixture.kickoff.toNumber() * 1000).toLocaleString()} /></div></details>
+  </section>;
 }
 
 function PredictionReceipt({ label, prediction, visible }: { label: string; prediction: PredictionAccount | null; visible: boolean }) {
-  if (!prediction) return <div className="panel p-4"><div className="mono text-[10px] text-[var(--muted)]">{label}</div><p className="mt-3 text-sm text-[var(--muted)]">Not committed</p></div>;
+  if (!prediction) return <div className="proof-prediction"><span>{label}</span><strong>Not committed</strong></div>;
   const status = enumName(prediction.status);
-  return <div className="panel p-4"><div className="mono text-[10px] text-[var(--muted)]">{label}</div><div className="mono mt-2 break-all text-[11px]">{prediction.owner.toBase58()}</div><div className="mt-3 text-sm">{visible ? `${prediction.choice ? "YES" : "NO"} · confidence ${prediction.confidence}` : "Choice hidden"}</div><div className="mono mt-2 text-[10px] text-[var(--muted)]">{status} · committed {new Date(prediction.createdAt.toNumber() * 1000).toLocaleString()}</div><div className="mono mt-2 break-all text-[10px] text-[var(--muted)]">commitment {bytesToHex(Uint8Array.from(prediction.commitment))}</div>{prediction.revealedAt.toNumber() > 0 ? <div className="mono mt-1 text-[10px] text-[var(--muted)]">revealed {new Date(prediction.revealedAt.toNumber() * 1000).toLocaleString()}</div> : null}{status === "settled" ? <div className={`mt-2 font-semibold ${prediction.correct ? "text-[var(--pitch)]" : "text-[var(--down)]"}`}>{prediction.correct ? "PASS" : "FAIL"} · proven value {prediction.provenValue}</div> : null}</div>;
+  return <div className="proof-prediction"><span>{label}</span><strong>{visible ? (prediction.choice ? "YES" : "NO") : "Hidden"}</strong><small>{prediction.confidence} confidence · {status}</small>{status === "settled" ? <div className={prediction.correct ? "is-correct" : "is-wrong"}>{prediction.correct ? <Check size={14} /> : null}{prediction.correct ? "Correct" : "Miss"} · proven value {prediction.provenValue}</div> : null}<details><summary>Commitment details</summary><code>{bytesToHex(Uint8Array.from(prediction.commitment))}</code><p>Committed {new Date(prediction.createdAt.toNumber() * 1000).toLocaleString()}</p>{prediction.revealedAt.toNumber() > 0 ? <p>Revealed {new Date(prediction.revealedAt.toNumber() * 1000).toLocaleString()}</p> : null}</details></div>;
 }
 
 function Evidence({ evidence }: { evidence: SettlementEvidence }) {
-  return <div className="mt-4 border-t border-[var(--line)] pt-4"><div className="mono text-[10px] text-[var(--muted)]">SETTLEMENT EVIDENCE</div>{evidence.dailyRoot ? <div className="mono mt-2 break-all text-[11px]">TxLINE daily root <a className="text-[var(--pitch)] underline" href={accountExplorer(evidence.dailyRoot)} target="_blank" rel="noreferrer">{evidence.dailyRoot.toBase58()}</a></div> : <div className="mt-2 text-sm text-[var(--muted)]">{evidence.lookupError ? "Transaction history is temporarily unavailable from the RPC. The account state above remains authoritative." : "PENDING · TxLINE has not published a settlement transaction for this challenge."}</div>}<div className="mt-2 flex flex-wrap gap-3">{evidence.settlementSignatures.map((signature, index) => <a key={signature} href={transactionExplorer(signature)} target="_blank" rel="noreferrer" className="mono text-[11px] text-[var(--pitch)] underline">settlement {index + 1}</a>)}{evidence.finalizationSignature ? <a href={transactionExplorer(evidence.finalizationSignature)} target="_blank" rel="noreferrer" className="mono text-[11px] text-[var(--pitch)] underline">finalization</a> : null}</div></div>;
+  return <div className="settlement-evidence"><span className="section-kicker">Result evidence</span>{evidence.dailyRoot ? <><h3>TxLINE proof found</h3><a href={accountExplorer(evidence.dailyRoot)} target="_blank" rel="noreferrer">Daily score root<ExternalLink size={14} /></a></> : <><h3>{evidence.lookupError ? "Transaction history unavailable" : "Waiting for match proof"}</h3><p>{evidence.lookupError ? "The RPC could not return transaction history. The challenge account above is still authoritative." : "TxLINE has not published a settlement transaction for this challenge yet."}</p></>}<div>{evidence.settlementSignatures.map((signature, index) => <a key={signature} href={transactionExplorer(signature)} target="_blank" rel="noreferrer">Settlement {index + 1}<ExternalLink size={13} /></a>)}{evidence.finalizationSignature ? <a href={transactionExplorer(evidence.finalizationSignature)} target="_blank" rel="noreferrer">Finalization<ExternalLink size={13} /></a> : null}</div></div>;
 }
 
-function Fact({ n, title, body }: { n: string; title: string; body: string }) { return <div><div className="mono text-[11px] text-[var(--pitch)]">0{n}</div><div className="mt-1 font-semibold">{title}</div><p className="mt-1 text-[13px] leading-relaxed text-[var(--muted)]">{body}</p></div>; }
+function EvidenceRow({ label, value, href }: { label: string; value: string; href?: string }) { return <div><span>{label}</span>{href ? <a href={href} target="_blank" rel="noreferrer">{value}<ExternalLink size={12} /></a> : <code>{value}</code>}</div>; }
+function Fact({ icon, title, body }: { icon: React.ReactNode; title: string; body: string }) { return <div>{icon}<h3>{title}</h3><p>{body}</p></div>; }

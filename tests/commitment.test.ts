@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { PublicKey } from "@solana/web3.js";
-import { commitmentHash } from "../lib/solana/edgedesk";
+import { commitmentHash, isBlockhashError } from "../lib/solana/edgedesk";
 
 test("TypeScript commitment matches the Rust canonical vector", async () => {
   const challenge = new PublicKey(new Uint8Array(32).fill(2));
@@ -18,4 +18,10 @@ test("choice is included in the commitment", async () => {
   const yes = await commitmentHash(challenge, owner, "yes", 75, salt);
   const no = await commitmentHash(challenge, owner, "no", 75, salt);
   assert.notDeepEqual(yes, no);
+});
+
+test("recognizes wallet and RPC blockhash failures", () => {
+  assert.equal(isBlockhashError(new Error("Blockhash is invalid or cannot be validated")), true);
+  assert.equal(isBlockhashError({ message: "BlockhashNotFound" }), true);
+  assert.equal(isBlockhashError(new Error("User rejected the request")), false);
 });

@@ -15,10 +15,16 @@ export function OddsChart({
 }) {
   if (points.length < 2) {
     return (
-      <div className="panel flex items-center justify-center text-[var(--muted)]" style={{ height }}>
-        Odds will chart here as the match updates.
+      <div className="outlook-empty" style={{ height }}>
+        The match outlook will appear when prices begin moving.
       </div>
     );
+  }
+  const latest = points[points.length - 1];
+  if (latest.minute === 0) {
+    return <div className="prematch-outlook">
+      {([ ["Home win", latest.pHome, "home"], ["Draw", latest.pDraw, "draw"], ["Away win", latest.pAway, "away"] ] as const).map(([label, value, kind]) => <div key={label}><span>{label}</span><div><i className={`prematch-outlook__${kind}`} style={{ width: `${Math.round(value * 100)}%` }} /></div><strong>{Math.round(value * 100)}%</strong></div>)}
+    </div>;
   }
   const pad = { l: 34, r: 12, t: 12, b: 20 };
   const iw = width - pad.l - pad.r;
@@ -38,7 +44,7 @@ export function OddsChart({
   const markable = events.filter((e) => ["goal", "red_card", "penalty"].includes(e.type));
 
   return (
-    <svg width="100%" viewBox={`0 0 ${width} ${height}`} className="panel">
+    <svg width="100%" viewBox={`0 0 ${width} ${height}`} className="outlook-chart" role="img" aria-label="Match outlook over time">
       {[0.25, 0.5, 0.75].map((g) => (
         <g key={g}>
           <line x1={pad.l} x2={width - pad.r} y1={y(g)} y2={y(g)} stroke="var(--border)" strokeWidth={1} />

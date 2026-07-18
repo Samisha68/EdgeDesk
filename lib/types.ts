@@ -15,6 +15,7 @@ export interface Match {
   homeScore: number;
   awayScore: number;
   live: boolean;
+  kickoff?: string;
 }
 
 export interface OddsPoint {

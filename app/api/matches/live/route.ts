@@ -42,6 +42,7 @@ export async function GET() {
         homeScore: m.home_score ?? 0,
         awayScore: m.away_score ?? 0,
         live: m.status === "live",
+        kickoff: m.kickoff ? new Date(m.kickoff).toISOString() : undefined,
         odds: odds.map((o) => ({
           t: Number(o.t),
           minute: o.minute ?? 0,
